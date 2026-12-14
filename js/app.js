@@ -2,12 +2,19 @@ let currentLang = "sk";
 let currentFilter = "all";
 let isExpanded = false;
 
-function setMenuOpen(open) {
+function toggleMenu() {
     const mainNav = document.getElementById("mainNav");
     const menuToggle = document.getElementById("menuToggle");
+    const isOpen = mainNav.classList.contains("is-open");
     
-    mainNav.classList.toggle("is-open", open);
-    menuToggle.setAttribute("aria-expanded", String(open));
+    mainNav.classList.toggle("is-open");
+    menuToggle.setAttribute("aria-expanded", !isOpen);
+}
+
+function closeMenu() {
+    const mainNav = document.getElementById("mainNav");
+    mainNav.classList.remove("is-open");
+    document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
 }
 
 function updateProjectsView() {
@@ -65,20 +72,15 @@ function initMenuToggle() {
     const menuToggle = document.getElementById("menuToggle");
     const mainNav = document.getElementById("mainNav");
 
-    menuToggle.addEventListener("click", function () {
-        const isOpen = mainNav.classList.contains("is-open");
-        setMenuOpen(!isOpen);
-    });
+    menuToggle.addEventListener("click", toggleMenu);
 
     mainNav.querySelectorAll("a").forEach(function (link) {
-        link.addEventListener("click", function () {
-            setMenuOpen(false);
-        });
+        link.addEventListener("click", closeMenu);
     });
 
     window.addEventListener("resize", function () {
-        if (window.innerWidth > 768 && mainNav.classList.contains("is-open")) {
-            setMenuOpen(false);
+        if (window.innerWidth > 768) {
+            closeMenu();
         }
     });
 }
@@ -106,11 +108,9 @@ function initProjectFilters() {
 
 function initLanguageSwitcher() {
     document.querySelectorAll(".lang-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () {
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
             applyLanguage(btn.getAttribute("data-lang"));
-            if (window.innerWidth <= 768) {
-                setMenuOpen(false);
-            }
         });
     });
 
