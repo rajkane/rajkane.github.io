@@ -77,26 +77,35 @@ header {
 .lang-switch {
     display: inline-flex;
     border: 0.0625rem solid var(--border);
-    border-radius: 0.25rem;
+    border-radius: 0.35rem;
     overflow: hidden;
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+}
+
+.lang-switch.mobile {
+    display: none;
+}
+
+.lang-switch.desktop {
+    display: inline-flex;
 }
 
 .lang-btn {
     background: var(--bg);
     color: var(--muted);
     border: none;
-    padding: 0.25rem 0.55rem;
+    padding: 0.4rem 0.7rem;
     cursor: pointer;
     font-family: inherit;
-    font-size: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    min-width: 2.8rem;
 }
 
 .lang-btn.is-active {
     background: var(--text);
     color: var(--bg);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .menu-toggle {
@@ -104,10 +113,11 @@ header {
     background: var(--surface);
     color: var(--text);
     border: 0.0625rem solid var(--border);
-    border-radius: 0.25rem;
-    padding: 0.25rem 0.6rem;
+    border-radius: 0.35rem;
+    padding: 0.4rem 0.75rem;
     font-family: var(--font-mono);
-    font-size: 0.85rem;
+    font-size: 0.95rem;
+    font-weight: 600;
     cursor: pointer;
 }
 
@@ -367,29 +377,85 @@ footer > div:first-child {
     }
 
     header {
-        gap: 0.5rem 1rem;
+        gap: 1rem;
         margin-bottom: 2rem;
         padding-bottom: 0.75rem;
+        flex-direction: row;
     }
 
     .header-left {
-        width: 100%;
-        order: 1;
+        flex: 1 1 auto;
+        min-width: 0;
     }
 
     .header-controls {
-        order: 2;
-        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-shrink: 0;
     }
 
     .site-title {
         font-size: 1rem;
     }
 
+    .lang-switch {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 0.35rem;
+        overflow: hidden;
+        font-family: var(--font-mono);
+    }
+
+    .lang-switch.mobile {
+        display: flex !important;
+        width: 100%;
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--border);
+    }
+
+    .lang-switch.desktop {
+        display: none;
+    }
+
+    .lang-btn {
+        background: var(--bg);
+        color: var(--muted);
+        border: none;
+        padding: 0.5rem 0.75rem;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 500;
+        min-width: 2.5rem;
+        flex: 1;
+    }
+
+    .lang-btn.is-active {
+        background: var(--text);
+        color: var(--bg);
+        font-weight: 700;
+    }
+
     .menu-toggle {
         display: inline-flex;
         align-items: center;
-        gap: 0.35rem;
+        gap: 0.5rem;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 0.35rem;
+        padding: 0.5rem 0.8rem;
+        font-family: var(--font-mono);
+        font-size: 1rem;
+        cursor: pointer;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .menu-toggle:active {
+        background: var(--border);
     }
 
     nav.main-nav {
@@ -397,44 +463,50 @@ footer > div:first-child {
         overflow: hidden;
         max-height: 0;
         opacity: 0;
-        transform: translateY(-0.35rem);
+        transform: translateY(-10px);
         transition:
-            max-height var(--nav-transition),
-            opacity var(--nav-transition),
-            transform var(--nav-transition);
+            max-height 200ms ease-out,
+            opacity 200ms ease-out,
+            transform 200ms ease-out;
         pointer-events: none;
-        order: 3;
+        margin-top: 0.5rem;
     }
 
     nav.main-nav.is-open {
-        max-height: 24rem;
+        max-height: 30rem;
         opacity: 1;
         transform: translateY(0);
         pointer-events: auto;
-        padding-top: 0.5rem;
     }
 
     .nav-list {
         flex-direction: column;
-        gap: 0.4rem;
-        padding: 0.5rem 0.6rem;
+        gap: 0.5rem;
+        padding: 1rem 1rem;
         background: var(--surface);
-        border: 0.0625rem solid var(--border);
+        border: 1px solid var(--border);
+        border-radius: 0.35rem;
+        font-size: 1rem;
+        list-style: none;
+    }
+
+    .nav-lang-switch {
+        list-style: none;
+    }
+
+    .nav-list a {
+        display: block;
+        padding: 0.75rem 0.5rem;
+        color: var(--muted);
+        text-decoration: none;
         border-radius: 0.25rem;
-        font-size: 0.9rem;
+        transition: all 150ms ease-out;
     }
 
-    .lang-switch {
-        font-size: 0.75rem;
-    }
-
-    .lang-btn {
-        padding: 0.2rem 0.4rem;
-    }
-
-    .menu-toggle {
-        font-size: 0.75rem;
-        padding: 0.2rem 0.4rem;
+    .nav-list a:hover,
+    .nav-list a:active {
+        background: var(--border);
+        color: var(--text);
     }
 
     h1 {
@@ -447,68 +519,82 @@ footer > div:first-child {
     }
 
     .project-toolbar {
-        gap: 0.5rem;
+        gap: 0.75rem;
         margin-bottom: 1rem;
+        flex-wrap: wrap;
     }
 
     .filter-group {
-        gap: 0.3rem;
-        font-size: 0.75rem;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        flex-wrap: wrap;
     }
 
     .filter-btn {
-        padding: 0.2rem 0.5rem;
-        font-size: 0.75rem;
+        padding: 0.5rem 0.8rem;
+        font-size: 0.9rem;
+        min-height: 2.5rem;
     }
 
     .expand-btn {
-        font-size: 0.75rem;
+        font-size: 0.9rem;
+        padding: 0.5rem 0.8rem;
     }
 
     .project-row {
         grid-template-columns: 1.75rem 1fr;
-        gap: 0.3rem 0.6rem;
-        padding-top: 0.8rem;
-        padding-bottom: 0.8rem;
+        gap: 0.5rem 0.75rem;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
     }
 
     .line-num {
         grid-row: span 2;
-        font-size: 0.7rem;
+        font-size: 0.8rem;
     }
 
     .project-title {
         font-size: 0.95rem;
+        font-weight: 600;
     }
 
     .project-tags {
-        font-size: 0.75rem;
+        font-size: 0.8rem;
     }
 
     .project-body {
         font-size: 0.95rem;
-        line-height: 1.5;
+        line-height: 1.6;
     }
 
     .project-link {
-        font-size: 0.8rem;
+        font-size: 0.85rem;
+        margin-top: 0.5rem;
     }
 
     .contact-grid {
         grid-template-columns: 1fr;
-        gap: 0.2rem;
+        gap: 0.5rem 1rem;
     }
 
     .contact-label {
-        font-size: 0.8rem;
-        margin-top: 0.5rem;
+        font-size: 0.85rem;
+        margin-top: 0.75rem;
+        font-weight: 500;
+    }
+
+    .mono-value {
+        font-size: 0.9rem;
+    }
+
+    .plain-list {
+        font-size: 0.95rem;
     }
 
     footer {
-        margin-top: 2rem;
+        margin-top: 2.5rem;
         padding-top: 1rem;
-        padding-bottom: 1rem;
-        font-size: 0.8rem;
+        font-size: 0.85rem;
     }
 }
 
@@ -516,36 +602,44 @@ footer > div:first-child {
     body {
         padding-left: 1rem;
         padding-right: 1rem;
-        padding-top: 2rem;
-        padding-bottom: 3rem;
-        font-size: 1rem;
+        padding-top: 1.75rem;
+        font-size: 0.95rem;
+    }
+
+    header {
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .lang-btn {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.95rem;
+        min-width: 2.2rem;
+    }
+
+    .menu-toggle {
+        padding: 0.5rem 0.6rem;
+        font-size: 0.9rem;
+        gap: 0.3rem;
     }
 
     h1 {
         font-size: 1.25rem;
-        margin-bottom: 0.25rem;
+        margin-bottom: 0.2rem;
     }
 
     .subtitle {
-        font-size: 0.8rem;
-        margin-bottom: 1rem;
+        font-size: 0.75rem;
+        margin-bottom: 0.75rem;
     }
 
     section {
-        margin-bottom: 2rem;
+        margin-bottom: 1.75rem;
     }
 
-    .lang-switch {
-        font-size: 0.7rem;
-    }
-
-    .lang-btn {
-        padding: 0.15rem 0.35rem;
-    }
-
-    .menu-toggle {
-        font-size: 0.7rem;
-        padding: 0.15rem 0.35rem;
+    .project-row {
+        padding-top: 0.75rem;
+        padding-bottom: 0.75rem;
     }
 }
 
