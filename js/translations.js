@@ -8,7 +8,7 @@ window.TRANSLATIONS = {
         menu_label: "Menu",
         subtitle: "Hlohovec · Astronómia a vývoj",
         about_p1: "Inžinier v informačných a riadiacich systémoch. Teší ma programovanie – hlavne Python a C++. Rád spájam softvér a hardware: od GUI aplikácií (PyQt, Qt6) cez obraz. spracovanie (OpenCV, R-CNN) až po embedded systémy (Arduino, ESP32, Raspberry Pi). Pracujem s IDE Qt Creator a PyCharm.",
-        about_p2: "Pôsobím vo Hvezdárni a planetáriu v Hlohovci, kde spájam technické projekty s astronómiou. Paralelne sa venujem vlastným projektom v oblasti rádiometerológie, optických senzorov a riadiacich systémov.",
+        about_p2: "Pôsobím vo Hvezdárni a planetáriu v Hlohovci, kde spájam technické projekty s astronómiou. Paralelne sa venujem vlastným projektom.",
         work_h2: "Práca",
         work_p1: "Vo Hvezdárni a planetáriu v Hlohovci pracujem ako lektor a technické zvláštnosti. Viem s públikom prezentovať nočnú oblohu, moderujem projekčný systém SkyExplorer a starajú sa o technické systémy hvezdárne.",
         work_p2: "Okrem lektorskej činnosti sa venujem technickým úlohám – web hvezdaren.org, interné nástroje a úpravy riadenia teleskopov. Všetko to spája programovanie, hardvér a starostlivosť o detaily.",
