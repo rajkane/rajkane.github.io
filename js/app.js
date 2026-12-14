@@ -5,11 +5,9 @@ let isExpanded = false;
 function setMenuOpen(open) {
     const mainNav = document.getElementById("mainNav");
     const menuToggle = document.getElementById("menuToggle");
-    const menuToggleIcon = document.getElementById("menuToggleIcon");
     
     mainNav.classList.toggle("is-open", open);
     menuToggle.setAttribute("aria-expanded", String(open));
-    menuToggleIcon.textContent = open ? "✕" : "☰";
 }
 
 function updateProjectsView() {
