@@ -1,0 +1,412 @@
+/* Root variables and typography */
+:root {
+    --bg: #ffffff;
+    --surface: #fafafa;
+    --text: #1a1a1a;
+    --muted: #555555;
+    --border: #e5e7eb;
+    --accent: #0f5298;
+    --accent-hover: #0a3869;
+    --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --nav-transition: 180ms ease-out;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: clamp(1rem, 0.9rem + 0.35vw, 1.3125rem);
+    scroll-behavior: smooth;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+}
+
+body {
+    width: 100%;
+    max-width: 66rem;
+    margin: 0;
+    padding-top: 3rem;
+    padding-bottom: 4.5rem;
+    padding-left: clamp(1.25rem, 6vw, 5.5rem);
+    padding-right: clamp(1.25rem, 5vw, 3rem);
+    font-size: 1.05rem;
+    line-height: 1.65;
+}
+
+/* Header styles */
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-bottom: 1.15rem;
+    margin-bottom: 3rem;
+    border-bottom: 0.0625rem solid var(--border);
+    position: relative;
+}
+
+.header-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.75rem 2rem;
+}
+
+.site-title {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--text);
+    text-decoration: none;
+}
+
+/* Header controls */
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.lang-switch {
+    display: inline-flex;
+    border: 0.0625rem solid var(--border);
+    border-radius: 0.25rem;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+}
+
+.lang-btn {
+    background: var(--bg);
+    color: var(--muted);
+    border: none;
+    padding: 0.25rem 0.55rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.lang-btn.is-active {
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+}
+
+.menu-toggle {
+    display: none;
+    background: var(--surface);
+    color: var(--text);
+    border: 0.0625rem solid var(--border);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+/* Navigation styles */
+.nav-list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+    font-size: 0.95rem;
+}
+
+.nav-list a {
+    color: var(--muted);
+    text-decoration: none;
+    text-underline-offset: 0.25rem;
+}
+
+.nav-list a:hover {
+    color: var(--text);
+    text-decoration: underline;
+}
+
+/* Section and typography */
+section {
+    margin-bottom: 3.5rem;
+}
+
+h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015rem;
+    color: var(--text);
+    margin-bottom: 0.35rem;
+}
+
+.subtitle {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+}
+
+h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 0.0625rem solid var(--border);
+}
+
+.prose p {
+    max-width: 68ch;
+    margin-bottom: 1rem;
+    color: var(--text);
+}
+
+.prose p:last-child {
+    margin-bottom: 0;
+}
+
+/* Links */
+a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+    text-decoration-color: rgba(15, 82, 152, 0.35);
+    overflow-wrap: anywhere;
+}
+
+a:hover {
+    color: var(--accent-hover);
+    text-decoration-color: var(--accent-hover);
+}
+
+/* Project toolbar and filters */
+.project-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    max-width: 66ch;
+}
+
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+}
+
+.filter-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 0.0625rem solid var(--border);
+    border-radius: 0.25rem;
+    padding: 0.25rem 0.6rem;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.filter-btn.is-active {
+    color: var(--text);
+    border-color: var(--text);
+    background: var(--bg);
+    font-weight: 600;
+}
+
+.expand-btn {
+    background: none;
+    color: var(--accent);
+    border: none;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+}
+
+/* Project list styles */
+.project-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    max-width: 66ch;
+}
+
+.project-row {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(11rem, 15rem) 1fr;
+    gap: 0.4rem 1.25rem;
+    padding-top: 1.1rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 0.0625rem solid var(--border);
+    align-items: baseline;
+}
+
+.project-row:last-child {
+    border-bottom: none;
+}
+
+.project-row.is-hidden-by-filter,
+.project-row.is-collapsed {
+    display: none;
+}
+
+.line-num {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    user-select: none;
+}
+
+.project-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.project-title {
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.35;
+}
+
+.project-tags {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.project-body {
+    font-size: 0.98rem;
+    line-height: 1.58;
+}
+
+.project-link {
+    display: inline-block;
+    margin-top: 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+}
+
+/* Lists */
+.plain-list {
+    max-width: 68ch;
+    padding-left: 1.25rem;
+}
+
+.plain-list li {
+    margin-bottom: 0.5rem;
+}
+
+.plain-list li:last-child {
+    margin-bottom: 0;
+}
+
+/* Contact section */
+.contact-grid {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: 0.6rem 1.25rem;
+    max-width: 68ch;
+}
+
+.contact-label {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--muted);
+}
+
+.mono-value {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+}
+
+/* Footer */
+footer {
+    margin-top: 4rem;
+    padding-top: 1.25rem;
+    border-top: 0.0625rem solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+}
+
+/* Mobile responsive */
+@media (max-width: 48rem) {
+    .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    nav.main-nav {
+        width: 100%;
+        overflow: hidden;
+        max-height: 0;
+        opacity: 0;
+        transform: translateY(-0.35rem);
+        transition:
+            max-height var(--nav-transition),
+            opacity var(--nav-transition),
+            transform var(--nav-transition);
+        pointer-events: none;
+    }
+
+    nav.main-nav.is-open {
+        max-height: 18rem;
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+        padding-top: 0.5rem;
+    }
+
+    .nav-list {
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.6rem 0.75rem;
+        background: var(--surface);
+        border: 0.0625rem solid var(--border);
+        border-radius: 0.25rem;
+    }
+
+    .project-row {
+        grid-template-columns: 2rem 1fr;
+        gap: 0.35rem 0.85rem;
+    }
+
+    .line-num {
+        grid-row: span 2;
+    }
+
+    .contact-grid {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+    }
+
+    .contact-label {
+        margin-top: 0.6rem;
+    }
+}
+
+/* Accessibility: Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    nav.main-nav {
+        transition: none;
+    }
+}
