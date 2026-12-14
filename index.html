@@ -39,7 +39,7 @@
             <h1>Daniel Toráč</h1>
             <div class="subtitle" data-i18n="subtitle">Hlohovec · Astronómia a vývoj</div>
             <p data-i18n="about_p1">
-                Bakalár v informatike. Teší ma programovanie – hlavne Python a C++. Rád spájam softvér a hardware: od GUI aplikácií (PyQt, Qt6) cez obraz. spracovanie (OpenCV, R-CNN) až po embedded systémy (Arduino, ESP32, Raspberry Pi).
+                 v informatike. Teší ma programovanie – hlavne Python a C++. Rád spájam softvér a hardware: od GUI aplikácií (PyQt, Qt6) cez obraz. spracovanie (OpenCV, R-CNN) až po embedded systémy (Arduino, ESP32, Raspberry Pi).
             </p>
             <p data-i18n="about_p2">
                 Pôsobím vo Hvezdárni a planetáriu v Hlohovci, kde spájam technické projekty s astronómiou. Paralelne sa venujem vlastným projektom v oblasti rádiometerológie, optických senzorov a riadiacich systémov.
@@ -148,6 +148,94 @@
                         Širokouhlé snímanie oblohy v RAW8 s automatickým pozastavením počas dňa a návrh senzoru jasu oblohy na báze ESP32-S3 a TSL237.
                     </div>
                 </li>
+
+                <li class="project-row is-collapsed" data-cat="sw">
+                    <span class="line-num">08</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p8_title">Modbus TCP Server GUI</span>
+                        <span class="project-tags">Python · PyQt5 · Modbus</span>
+                    </div>
+                    <div class="project-body" data-i18n="p8_body">
+                        Interaktívny GUI server pre protokol Modbus TCP s vizuálnou konfiguráciou a monitoringom registro.
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="sw astro">
+                    <span class="line-num">09</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p9_title">Osiris – Astrofotografický zásobník</span>
+                        <span class="project-tags">Python · CLI · Image Stacking</span>
+                    </div>
+                    <div class="project-body" data-i18n="p9_body">
+                        CLI aplikácia na zarovnávanie a skladovanie astrofotografických obrázkov s automatickou detekciou hviezd a kalibrovaním.
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="sw">
+                    <span class="line-num">10</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p10_title">Vision – Spracovanie obrázkov</span>
+                        <span class="project-tags">Python · PyQt5 · OpenCV</span>
+                    </div>
+                    <div class="project-body" data-i18n="p10_body">
+                        Desktopová aplikácia na spracovanie a analýzu obrázkov s viacerými filtrami a nástrojmi v PyQt5 a OpenCV.
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="sw hw">
+                    <span class="line-num">11</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p11_title">Network Analyzer</span>
+                        <span class="project-tags">Python · Networking · Sniffer</span>
+                    </div>
+                    <div class="project-body" data-i18n="p11_body">
+                        Sieťový skener a analyzátor komunikácie pre diagnostiku a monitorovanie sieťovej prevádzky.
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="sw">
+                    <span class="line-num">12</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p12_title">AquaLight Calculator</span>
+                        <span class="project-tags">Python · PyQt5 · GUI</span>
+                    </div>
+                    <div class="project-body" data-i18n="p12_body">
+                        Kalkulačka na výpočet optimálneho svetelného režimu pre akváriá s rôznymi typmi svetiel a rastlín.
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="sw">
+                    <span class="line-num">13</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p13_title">Coffee Mania – Správca dlhov</span>
+                        <span class="project-tags">Python · PyQt5</span>
+                    </div>
+                    <div class="project-body" data-i18n="p13_body">
+                        Zábavná aplikácia na sledovanie "dlhov" medzi kolegami pri pití kávou – kto komu dlhuje kávku!
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="hw">
+                    <span class="line-num">14</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p14_title">Weather Station</span>
+                        <span class="project-tags">C++ · Qt6 · JSON API</span>
+                    </div>
+                    <div class="project-body" data-i18n="p14_body">
+                        Aplikácia zobrazujúca aktuálnu predpoveď počasia načítavanú cez JSON API v Qt Creator.
+                    </div>
+                </li>
+
+                <li class="project-row is-collapsed" data-cat="sw">
+                    <span class="line-num">15</span>
+                    <div class="project-meta">
+                        <span class="project-title" data-i18n="p15_title">HTM Calculator</span>
+                        <span class="project-tags">Python · Robotika · Matematika</span>
+                    </div>
+                    <div class="project-body" data-i18n="p15_body">
+                        Kalkulačka homogénnych transformačných matíc pre modelovanie a programovanie priemyselných robotov.
+                    </div>
+                </li>
             </ul>
         </section>
 
@@ -183,9 +271,14 @@
     </main>
 
     <footer>
-        <span>Daniel Toráč</span>
-        <span data-i18n="footer_city">Hlohovec</span>
-        <span>2026</span>
+        <div>
+            <span>Daniel Toráč</span>
+            <span>·</span>
+            <span data-i18n="footer_city">Hlohovec</span>
+            <span>·</span>
+            <span>2026</span>
+        </div>
+        <div class="footer-copyright" data-i18n="footer_copyright">© 2026 Daniel Toráč. All rights reserved.</div>
     </footer>
 
     <script src="js/translations.js"></script>

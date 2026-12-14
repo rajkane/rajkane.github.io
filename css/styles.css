@@ -334,13 +334,27 @@ a:hover {
 footer {
     margin-top: 4rem;
     padding-top: 1.25rem;
+    padding-bottom: 1.25rem;
     border-top: 0.0625rem solid var(--border);
     font-family: var(--font-mono);
     font-size: 0.85rem;
     color: var(--muted);
     display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+}
+
+footer > div:first-child {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+}
+
+.footer-copyright {
+    font-size: 0.8rem;
+    opacity: 0.75;
 }
 
 /* Mobile responsive */
