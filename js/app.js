@@ -110,6 +110,9 @@ function initLanguageSwitcher() {
     document.querySelectorAll(".lang-btn").forEach(function (btn) {
         btn.addEventListener("click", function () {
             applyLanguage(btn.getAttribute("data-lang"));
+            if (window.innerWidth <= 768) {
+                setMenuOpen(false);
+            }
         });
     });
 
