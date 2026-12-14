@@ -71,7 +71,7 @@ window.TRANSLATIONS = {
         menu_label: "Menu",
         subtitle: "Hlohovec · Astronomy & Development",
         about_p1: "Engineer in Information and Control Systems. I enjoy programming – mainly Python and C++. I love combining software and hardware: from GUI apps (PyQt, Qt6) through image processing (OpenCV, R-CNN) to embedded systems (Arduino, ESP32, Raspberry Pi). I work with Qt Creator and PyCharm IDEs.",
-        about_p2: "I work at the Observatory and Planetarium in Hlohovec, blending technical projects with astronomy. In parallel, I pursue personal projects in radio meteors, optical sensors, and control systems.",
+        about_p2: "I work at the Observatory and Planetarium in Hlohovec, blending technical projects with astronomy. In parallel, I pursue personal projects.",
         work_h2: "Work",
         work_p1: "At the Observatory and Planetarium in Hlohovec, I work as a lecturer and handle technical matters. I guide visitors through the night sky, operate the SkyExplorer projection system, and maintain the observatory's technical infrastructure.",
         work_p2: "Beyond outreach, I focus on technical tasks – the hvezdaren.org website, internal tools, and telescope control systems. It's all about blending programming, hardware, and attention to detail.",
