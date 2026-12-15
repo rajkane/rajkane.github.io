@@ -21,6 +21,10 @@ function escapeHtml(str = "") {
     .replace(/"/g, "&quot;");
 }
 
+function encodeHtmlEntities(str = "") {
+  return Array.from(String(str), (char) => `&#${char.codePointAt(0)};`).join("");
+}
+
 function renderTemplate(tpl, vars) {
   return tpl.replace(/\{\{([a-zA-Z0-9_.]+)\}\}/g, (_, keyPath) => {
     const parts = keyPath.split(".");
@@ -247,6 +251,7 @@ async function build() {
       site_name: settings.site_name,
       domain: settings.domain,
       ga_id: settings.ga_id,
+      email_encoded: encodeHtmlEntities(settings.contact.email),
       canonical_url: canonicalUrl,
       alt_sk_url: altSkUrl,
       alt_en_url: altEnUrl,

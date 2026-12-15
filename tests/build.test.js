@@ -30,6 +30,11 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
   }
   fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
 
+  const settingsPath = path.join(dir, "content/settings.yml");
+  const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
+  settings.contact.email = "editor+test@example.test";
+  fs.writeFileSync(settingsPath, yaml.dump(settings));
+
   const projectDir = path.join(dir, "content/projects/meteor-station");
   const metadataPath = path.join(projectDir, "project.yml");
   const metadata = yaml.load(fs.readFileSync(metadataPath, "utf8"));
@@ -62,6 +67,14 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
     ["sk", "projekty", "Upravený názov", "Slovenský obsah", "Slovenský text"],
     ["en", "projects", "Updated title", "English content", "English text"]
   ]) {
+    const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    const emailLink = home.match(/<div id="emailContact"[^>]*><a href="mailto:([^"]*)">([^<]*)<\/a>/);
+    assert.ok(emailLink);
+    assert.ok(!home.includes(settings.contact.email));
+    const decodeEntities = (value) => value.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)));
+    assert.equal(decodeEntities(emailLink[1]), settings.contact.email);
+    assert.equal(decodeEntities(emailLink[2]), settings.contact.email);
+
     const base = path.join(dir, "public", lang, projectPath);
     const html = fs.readFileSync(path.join(base, "meteor-station/index.html"), "utf8");
     const newHtml = fs.readFileSync(path.join(base, "new-project/index.html"), "utf8");
