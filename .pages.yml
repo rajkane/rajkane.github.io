@@ -1,6 +1,9 @@
 media:
-  input: content/projects
-  output: images
+  items:
+    - name: project_images
+      label: Obrázky projektov
+      input: content/projects
+      output: images
 
 content:
   - name: settings
