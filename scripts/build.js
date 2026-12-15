@@ -62,70 +62,105 @@ function copyDirRecursive(src, dest) {
   }
 }
 
+function parseFrontmatterMarkdown(raw) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw);
+  if (!match) {
+    return { data: {}, content: raw };
+  }
+  const data = yaml.load(match[1]) || {};
+  return { data, content: match[2] || "" };
+}
+
 function loadProjects(highlighter) {
   if (!fs.existsSync(PROJECTS_DIR)) return [];
-  const dirs = fs
-    .readdirSync(PROJECTS_DIR, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name);
+  const entries = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true });
+
+  const renderer = new marked.Renderer();
+  renderer.code = ({ text, lang }) => {
+    const language = lang || "text";
+    try {
+      return highlighter.codeToHtml(text, {
+        lang: language,
+        theme: "github-dark"
+      });
+    } catch {
+      return `<pre><code>${escapeHtml(text)}</code></pre>`;
+    }
+  };
 
   const projects = [];
-  for (const slug of dirs) {
-    const dirPath = path.join(PROJECTS_DIR, slug);
-    const metaPath = path.join(dirPath, "project.yml");
-    if (!fs.existsSync(metaPath)) continue;
 
-    const meta = yaml.load(fs.readFileSync(metaPath, "utf8")) || {};
-    const skMdPath = path.join(dirPath, "sk.md");
-    const enMdPath = path.join(dirPath, "en.md");
-    const skMd = fs.existsSync(skMdPath)
-      ? fs.readFileSync(skMdPath, "utf8")
-      : (meta.body_sk || "");
-    const enMd = fs.existsSync(enMdPath)
-      ? fs.readFileSync(enMdPath, "utf8")
-      : (meta.body_en || "");
+  for (const entry of entries) {
+    if (entry.isDirectory()) {
+      const slug = entry.name;
+      const dirPath = path.join(PROJECTS_DIR, slug);
+      const metaPath = path.join(dirPath, "project.yml");
+      if (!fs.existsSync(metaPath)) continue;
 
-    const renderer = new marked.Renderer();
-    renderer.code = ({ text, lang }) => {
-      const language = lang || "text";
-      try {
-        return highlighter.codeToHtml(text, {
-          lang: language,
-          theme: "github-dark"
-        });
-      } catch {
-        return `<pre><code>${escapeHtml(text)}</code></pre>`;
+      const meta = yaml.load(fs.readFileSync(metaPath, "utf8")) || {};
+      const skMdPath = path.join(dirPath, "sk.md");
+      const enMdPath = path.join(dirPath, "en.md");
+      const skMd = fs.existsSync(skMdPath)
+        ? fs.readFileSync(skMdPath, "utf8")
+        : (meta.body_sk || "");
+      const enMd = fs.existsSync(enMdPath)
+        ? fs.readFileSync(enMdPath, "utf8")
+        : (meta.body_en || "");
+
+      const imagesSrc = path.join(dirPath, "images");
+      if (fs.existsSync(imagesSrc)) {
+        copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "sk", "projekty", slug, "images"));
+        copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "en", "projects", slug, "images"));
       }
-    };
 
-    const bodyHtml = {
-      sk: marked.parse(skMd, { renderer }),
-      en: marked.parse(enMd, { renderer })
-    };
+      projects.push({
+        slug,
+        order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
+        featured: Boolean(meta.featured),
+        categories: Array.isArray(meta.categories) ? meta.categories : [],
+        tags: meta.tags || "",
+        externalUrl: meta.external_url || "",
+        title: {
+          sk: meta.title_sk || slug,
+          en: meta.title_en || slug
+        },
+        summary: {
+          sk: meta.summary_sk || "",
+          en: meta.summary_en || ""
+        },
+        bodyHtml: {
+          sk: marked.parse(skMd, { renderer }),
+          en: marked.parse(enMd, { renderer })
+        }
+      });
+    } else if (entry.isFile() && entry.name.endsWith(".md")) {
+      const slug = entry.name.slice(0, -3);
+      const raw = fs.readFileSync(path.join(PROJECTS_DIR, entry.name), "utf8");
+      const { data: meta, content } = parseFrontmatterMarkdown(raw);
+      const skMd = meta.body_sk || content;
+      const enMd = meta.body_en || content;
 
-    const imagesSrc = path.join(dirPath, "images");
-    if (fs.existsSync(imagesSrc)) {
-      copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "sk", "projekty", slug, "images"));
-      copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "en", "projects", slug, "images"));
+      projects.push({
+        slug,
+        order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
+        featured: Boolean(meta.featured),
+        categories: Array.isArray(meta.categories) ? meta.categories : [],
+        tags: meta.tags || "",
+        externalUrl: meta.external_url || "",
+        title: {
+          sk: meta.title_sk || slug,
+          en: meta.title_en || slug
+        },
+        summary: {
+          sk: meta.summary_sk || "",
+          en: meta.summary_en || ""
+        },
+        bodyHtml: {
+          sk: marked.parse(skMd, { renderer }),
+          en: marked.parse(enMd, { renderer })
+        }
+      });
     }
-
-    projects.push({
-      slug,
-      order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
-      featured: Boolean(meta.featured),
-      categories: Array.isArray(meta.categories) ? meta.categories : [],
-      tags: meta.tags || "",
-      externalUrl: meta.external_url || "",
-      title: {
-        sk: meta.title_sk || slug,
-        en: meta.title_en || slug
-      },
-      summary: {
-        sk: meta.summary_sk || "",
-        en: meta.summary_en || ""
-      },
-      bodyHtml
-    });
   }
 
   projects.sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));

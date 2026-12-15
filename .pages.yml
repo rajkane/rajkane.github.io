@@ -31,6 +31,7 @@ content:
     label: Projekty
     path: content/projects
     type: folder
+    filename: "{slug}.md"
     view:
       fields:
         - title_sk
