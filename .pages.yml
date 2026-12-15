@@ -2,6 +2,10 @@ media:
   input: content/projects
   output: images
 
+settings:
+  content:
+    merge: true
+
 content:
   - name: settings
     label: Nastavenia webu
@@ -30,8 +34,9 @@ content:
   - name: projects
     label: Projekty
     path: content/projects
-    type: folder
+    type: collection
     filename: "{slug}.md"
+    subfolders: false
     view:
       fields:
         - title_sk
