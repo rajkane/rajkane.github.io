@@ -1,16 +1,29 @@
 <!DOCTYPE html>
 <html lang="sk">
 <head>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=G-MGZHL0WMBS"></script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MGZHL0WMBS"></script>
     <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
+    gtag('config', 'G-MGZHL0WMBS');
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Daniel Toráč</title>
-    <meta name="description" content="Osobná stránka Daniela Toráča. Projekty v astronómii, Python, C++, embedded systémy a robotike.">
+    <title data-i18n="page_title">Daniel Toráč</title>
+    <meta name="description" data-i18n="page_description" content="Osobná stránka Daniela Toráča. Projekty v astronómii, Python, C++, embedded systémy a robotike.">
+    <link rel="canonical" href="https://dtorac.dev/">
+    <link rel="alternate" hreflang="sk" href="https://dtorac.dev/?lang=sk">
+    <link rel="alternate" hreflang="en" href="https://dtorac.dev/?lang=en">
+    <link rel="alternate" hreflang="x-default" href="https://dtorac.dev/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://dtorac.dev/">
+    <meta property="og:title" content="Daniel Toráč">
+    <meta property="og:description" content="Osobná stránka Daniela Toráča. Projekty v astronómii, Python, C++, embedded systémy a robotike.">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Daniel Toráč">
+    <meta name="twitter:description" content="Osobná stránka Daniela Toráča. Projekty v astronómii, Python, C++, embedded systémy a robotike.">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -18,9 +31,9 @@
         <div class="header-content">
             <a href="#" class="site-title">Daniel Toráč</a>
             <div class="header-controls">
-                <div class="lang-switcher">
-                    <button type="button" class="lang-btn is-active" data-lang="sk" aria-label="Slovenčina">SK</button>
-                    <button type="button" class="lang-btn" data-lang="en" aria-label="English">EN</button>
+                <div class="lang-switcher" role="group" aria-label="Language switcher">
+                    <button type="button" class="lang-btn is-active" data-lang="sk" aria-pressed="true" aria-label="Slovenčina">SK</button>
+                    <button type="button" class="lang-btn" data-lang="en" aria-pressed="false" aria-label="English">EN</button>
                 </div>
                 <button type="button" class="menu-toggle" id="menuToggle" aria-label="Otvoriť menu" aria-expanded="false" aria-controls="mainNav">
                     <span class="menu-icon">☰</span>
@@ -41,7 +54,7 @@
 
     <main>
         <section id="o-mne" class="prose">
-            <h1>O mne</h1>
+            <h1 data-i18n="about_h1">O mne</h1>
             <div class="subtitle" data-i18n="subtitle">Hlohovec · Astronómia a vývoj</div>
             <p data-i18n="about_p1">
                 Teší ma programovanie – hlavne Python a C++. Rád spájam softvér a hardware: od GUI aplikácií (PyQt, Qt6) cez spracovanie obrázkov (OpenCV, R-CNN) až po embedded systémy (Arduino, ESP32, Raspberry Pi).
@@ -62,14 +75,16 @@
             <h2 data-i18n="projects_h2">Projekty</h2>
 
             <div class="project-toolbar">
-                <div class="filter-group" role="group" aria-label="Filter projektov">
-                    <button type="button" class="filter-btn is-active" data-filter="all" data-i18n="filter_all">Všetky</button>
-                    <button type="button" class="filter-btn" data-filter="astro" data-i18n="filter_astro">Astronómia</button>
-                    <button type="button" class="filter-btn" data-filter="sw" data-i18n="filter_sw">Softvér</button>
-                    <button type="button" class="filter-btn" data-filter="hw" data-i18n="filter_hw">Hardvér</button>
+                <div class="filter-group" role="group" data-i18n-aria-label="filter_group_label" aria-label="Filter projektov">
+                    <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true" data-i18n="filter_all">Všetky</button>
+                    <button type="button" class="filter-btn" data-filter="astro" aria-pressed="false" data-i18n="filter_astro">Astronómia</button>
+                    <button type="button" class="filter-btn" data-filter="sw" aria-pressed="false" data-i18n="filter_sw">Softvér</button>
+                    <button type="button" class="filter-btn" data-filter="hw" aria-pressed="false" data-i18n="filter_hw">Hardvér</button>
                 </div>
-                <button type="button" class="expand-btn" id="toggleMoreProjects" data-expanded="false" data-i18n="show_more">Zobraziť všetky</button>
+                <button type="button" class="expand-btn" id="toggleMoreProjects" aria-expanded="false" data-i18n="show_more">Zobraziť všetky</button>
             </div>
+
+            <div id="projectsStatus" class="sr-only" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;"></div>
 
             <ul class="project-list" id="projectList">
                 <li class="project-row" data-cat="astro hw sw">
@@ -231,7 +246,7 @@
                 <div data-i18n="c_city_val">Hlohovec, Slovensko</div>
 
                 <div class="contact-label" data-i18n="c_email_lbl">E-mail</div>
-                <div id="emailContact" class="mono-value">daniel [at] torac.dev</div>
+                <div id="emailContact" class="mono-value"><a href="mailto:daniel@torac.sk">daniel@torac.sk</a></div>
 
                 <div class="contact-label">GitHub</div>
                 <div><a href="https://github.com/rajkane" target="_blank" rel="noopener noreferrer" class="mono-value">github.com/rajkane</a></div>
