@@ -37,51 +37,44 @@ content:
         - order
         - featured
     fields:
-      - name: project.yml
-        label: Metadata projektu
-        type: object
-        path: project.yml
-        fields:
-          - name: title_sk
-            label: Názov (SK)
-            type: string
-            required: true
-          - name: title_en
-            label: Názov (EN)
-            type: string
-            required: true
-          - name: summary_sk
-            label: Zhrnutie (SK)
-            type: text
-          - name: summary_en
-            label: Zhrnutie (EN)
-            type: text
-          - name: tags
-            label: Značky
-            type: string
-          - name: categories
-            label: Kategórie
-            type: select
-            options:
-              multiple: true
-              values:
-                - astro
-                - sw
-                - hw
-          - name: featured
-            label: Zvýraznený projekt
-            type: boolean
-          - name: order
-            label: Poradie
-            type: number
-          - name: external_url
-            label: Externý odkaz
-            type: string
-      - name: sk.md
+      - name: title_sk
+        label: Názov (SK)
+        type: string
+        required: true
+      - name: title_en
+        label: Názov (EN)
+        type: string
+        required: true
+      - name: summary_sk
+        label: Zhrnutie (SK)
+        type: text
+      - name: summary_en
+        label: Zhrnutie (EN)
+        type: text
+      - name: tags
+        label: Značky
+        type: string
+      - name: categories
+        label: Kategórie
+        type: select
+        options:
+          multiple: true
+          values:
+            - astro
+            - sw
+            - hw
+      - name: featured
+        label: Zvýraznený projekt
+        type: boolean
+      - name: order
+        label: Poradie
+        type: number
+      - name: external_url
+        label: Externý odkaz
+        type: string
+      - name: body_sk
         label: Obsah (SK)
         type: rich-text
-        path: sk.md
-      - name: en.md
+      - name: body_en
         label: Obsah (EN)
         type: rich-text
-        path: en.md

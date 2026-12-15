@@ -78,8 +78,12 @@ function loadProjects(highlighter) {
     const meta = yaml.load(fs.readFileSync(metaPath, "utf8")) || {};
     const skMdPath = path.join(dirPath, "sk.md");
     const enMdPath = path.join(dirPath, "en.md");
-    const skMd = fs.existsSync(skMdPath) ? fs.readFileSync(skMdPath, "utf8") : "";
-    const enMd = fs.existsSync(enMdPath) ? fs.readFileSync(enMdPath, "utf8") : "";
+    const skMd = fs.existsSync(skMdPath)
+      ? fs.readFileSync(skMdPath, "utf8")
+      : (meta.body_sk || "");
+    const enMd = fs.existsSync(enMdPath)
+      ? fs.readFileSync(enMdPath, "utf8")
+      : (meta.body_en || "");
 
     const renderer = new marked.Renderer();
     renderer.code = ({ text, lang }) => {
