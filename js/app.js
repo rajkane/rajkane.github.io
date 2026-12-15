@@ -1,51 +1,25 @@
-let currentLang = "sk";
 let currentFilter = "all";
 let isExpanded = false;
 
-function getInitialLanguage() {
-    const translations = window.TRANSLATIONS || {};
-    const params = new URLSearchParams(window.location.search);
-    const urlLang = (params.get("lang") || "").toLowerCase();
-    if (translations[urlLang]) {
-        return urlLang;
-    }
-    try {
-        const savedLang = (localStorage.getItem("preferred_lang") || "").toLowerCase();
-        if (translations[savedLang]) {
-            return savedLang;
-        }
-    } catch (_) {
-        // Ignore storage restrictions
-    }
-    return "sk";
-}
-
-function persistLanguage(lang) {
-    try {
-        localStorage.setItem("preferred_lang", lang);
-    } catch (_) {
-        // Ignore storage restrictions
-    }
-    try {
-        const url = new URL(window.location.href);
-        url.searchParams.set("lang", lang);
-        window.history.replaceState({}, "", url.toString());
-    } catch (_) {
-        // Ignore history restrictions in file:// contexts
-    }
+function getStrings() {
+    const s = window.SITE_I18N || {};
+    return {
+        menuOpen: s.menuOpen || "Otvoriť menu",
+        menuClose: s.menuClose || "Zavrieť menu",
+        showMore: s.showMore || "Zobraziť všetky",
+        showLess: s.showLess || "Zbaliť",
+        statusTemplate: s.statusTemplate || "Zobrazených {visible} z {total} projektov"
+    };
 }
 
 function updateMenuToggleState(isOpen) {
     const menuToggle = document.getElementById("menuToggle");
     const menuIcon = menuToggle ? menuToggle.querySelector(".menu-icon") : null;
-    const dict = (window.TRANSLATIONS && window.TRANSLATIONS[currentLang]) || {};
+    const str = getStrings();
 
     if (!menuToggle) return;
     menuToggle.setAttribute("aria-expanded", String(isOpen));
-    menuToggle.setAttribute(
-        "aria-label",
-        isOpen ? (dict.menu_close || "Zavrieť menu") : (dict.menu_open || "Otvoriť menu")
-    );
+    menuToggle.setAttribute("aria-label", isOpen ? str.menuClose : str.menuOpen);
     if (menuIcon) {
         menuIcon.textContent = isOpen ? "✕" : "☰";
     }
@@ -70,8 +44,7 @@ function updateProjectsView() {
     const projectRows = Array.from(document.querySelectorAll("#projectList .project-row"));
     const toggleMoreBtn = document.getElementById("toggleMoreProjects");
     const statusEl = document.getElementById("projectsStatus");
-    const translations = window.TRANSLATIONS || {};
-    const dict = translations[currentLang] || translations.sk || {};
+    const str = getStrings();
 
     const matchingRows = projectRows.filter(function (row) {
         if (currentFilter === "all") return true;
@@ -99,64 +72,15 @@ function updateProjectsView() {
             toggleMoreBtn.style.display = "none";
         } else {
             toggleMoreBtn.style.display = "inline";
-            toggleMoreBtn.textContent = isExpanded
-                ? (dict.show_less || "Zbaliť")
-                : (dict.show_more || "Zobraziť všetky");
+            toggleMoreBtn.textContent = isExpanded ? str.showLess : str.showMore;
         }
     }
 
     if (statusEl) {
-        const template = dict.projects_shown_status || "Zobrazených {visible} z {total} projektov";
-        statusEl.textContent = template
+        statusEl.textContent = str.statusTemplate
             .replace("{visible}", String(visibleCount))
             .replace("{total}", String(matchingRows.length));
     }
-}
-
-function applyLanguage(lang, shouldPersist) {
-    const translations = window.TRANSLATIONS || {};
-    currentLang = translations[lang] ? lang : "sk";
-
-    document.documentElement.lang = currentLang;
-    const dict = translations[currentLang] || {};
-
-    document.querySelectorAll("[data-i18n]").forEach(function (el) {
-        const key = el.getAttribute("data-i18n");
-        if (key && dict[key] !== undefined) {
-            if (el.tagName === "META") {
-                el.setAttribute("content", dict[key]);
-            } else {
-                el.textContent = dict[key];
-            }
-        }
-    });
-
-    document.querySelectorAll("[data-i18n-aria-label]").forEach(function (el) {
-        const key = el.getAttribute("data-i18n-aria-label");
-        if (key && dict[key] !== undefined) {
-            el.setAttribute("aria-label", dict[key]);
-        }
-    });
-
-    const mainNav = document.getElementById("mainNav");
-    if (mainNav && dict.nav_aria_label) {
-        mainNav.setAttribute("aria-label", dict.nav_aria_label);
-    }
-
-    document.querySelectorAll(".lang-btn").forEach(function (btn) {
-        const isSelected = btn.getAttribute("data-lang") === currentLang;
-        btn.classList.toggle("is-active", isSelected);
-        btn.setAttribute("aria-pressed", String(isSelected));
-    });
-
-    const isMenuOpen = mainNav ? mainNav.classList.contains("is-open") : false;
-    updateMenuToggleState(isMenuOpen);
-
-    if (shouldPersist) {
-        persistLanguage(currentLang);
-    }
-
-    updateProjectsView();
 }
 
 function initMenuToggle() {
@@ -218,21 +142,11 @@ function initProjectFilters() {
             updateProjectsView();
         });
     }
-}
 
-function initLanguageSwitcher() {
-    document.querySelectorAll(".lang-btn").forEach(function (btn) {
-        btn.addEventListener("click", function (e) {
-            e.preventDefault();
-            applyLanguage(btn.getAttribute("data-lang"), true);
-        });
-    });
-
-    applyLanguage(getInitialLanguage(), false);
+    updateProjectsView();
 }
 
 document.addEventListener("DOMContentLoaded", function () {
     initMenuToggle();
     initProjectFilters();
-    initLanguageSwitcher();
 });

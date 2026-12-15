@@ -1,0 +1,305 @@
+import fs from "node:fs";
+import path from "node:path";
+import * as yaml from "js-yaml";
+import { marked } from "marked";
+import { createHighlighter } from "shiki";
+
+const ROOT = process.cwd();
+const CONTENT_DIR = path.join(ROOT, "content");
+const PROJECTS_DIR = path.join(CONTENT_DIR, "projects");
+const TEMPLATES_DIR = path.join(ROOT, "templates");
+const CSS_DIR = path.join(ROOT, "css");
+const JS_DIR = path.join(ROOT, "js");
+const PUBLIC_DIR = path.join(ROOT, "public");
+
+function escapeHtml(str = "") {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderTemplate(tpl, vars) {
+  return tpl.replace(/\{\{([a-zA-Z0-9_.]+)\}\}/g, (_, keyPath) => {
+    const parts = keyPath.split(".");
+    let cur = vars;
+    for (const part of parts) {
+      if (cur && Object.prototype.hasOwnProperty.call(cur, part)) {
+        cur = cur[part];
+      } else {
+        return "";
+      }
+    }
+    return cur === undefined || cur === null ? "" : String(cur);
+  });
+}
+
+function applyConditionals(tpl, flags) {
+  return tpl
+    .replace(/\{\{#if ([a-zA-Z0-9_]+)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_, flagName, inner) => {
+      return flags[flagName] ? inner : "";
+    })
+    .replace(/\s+aria-current=""/g, "");
+}
+
+function writeFileEnsured(filePath, content) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content, "utf8");
+}
+
+function copyDirRecursive(src, dest) {
+  if (!fs.existsSync(src)) return;
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+function loadProjects(highlighter) {
+  if (!fs.existsSync(PROJECTS_DIR)) return [];
+  const dirs = fs
+    .readdirSync(PROJECTS_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory())
+    .map((d) => d.name);
+
+  const projects = [];
+  for (const slug of dirs) {
+    const dirPath = path.join(PROJECTS_DIR, slug);
+    const metaPath = path.join(dirPath, "project.yml");
+    if (!fs.existsSync(metaPath)) continue;
+
+    const meta = yaml.load(fs.readFileSync(metaPath, "utf8")) || {};
+    const skMdPath = path.join(dirPath, "sk.md");
+    const enMdPath = path.join(dirPath, "en.md");
+    const skMd = fs.existsSync(skMdPath) ? fs.readFileSync(skMdPath, "utf8") : "";
+    const enMd = fs.existsSync(enMdPath) ? fs.readFileSync(enMdPath, "utf8") : "";
+
+    const renderer = new marked.Renderer();
+    renderer.code = ({ text, lang }) => {
+      const language = lang || "text";
+      try {
+        return highlighter.codeToHtml(text, {
+          lang: language,
+          theme: "github-dark"
+        });
+      } catch {
+        return `<pre><code>${escapeHtml(text)}</code></pre>`;
+      }
+    };
+
+    const bodyHtml = {
+      sk: marked.parse(skMd, { renderer }),
+      en: marked.parse(enMd, { renderer })
+    };
+
+    const imagesSrc = path.join(dirPath, "images");
+    if (fs.existsSync(imagesSrc)) {
+      copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "sk", "projekty", slug, "images"));
+      copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "en", "projects", slug, "images"));
+    }
+
+    projects.push({
+      slug,
+      order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
+      featured: Boolean(meta.featured),
+      categories: Array.isArray(meta.categories) ? meta.categories : [],
+      tags: meta.tags || "",
+      externalUrl: meta.external_url || "",
+      title: {
+        sk: meta.title_sk || slug,
+        en: meta.title_en || slug
+      },
+      summary: {
+        sk: meta.summary_sk || "",
+        en: meta.summary_en || ""
+      },
+      bodyHtml
+    });
+  }
+
+  projects.sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
+  return projects;
+}
+
+function renderProjectRows(projects, lang, detailLabel) {
+  return projects
+    .map((p, idx) => {
+      const num = String(idx + 1).padStart(2, "0");
+      const catsAttr = escapeHtml(p.categories.join(" "));
+      const collapsedClass = !p.featured && idx >= 4 ? " is-collapsed" : "";
+      const detailHref =
+        lang === "sk" ? `/sk/projekty/${p.slug}/` : `/en/projects/${p.slug}/`;
+
+      const extLinkHtml = p.externalUrl
+        ? `<div><a href="${escapeHtml(p.externalUrl)}" target="_blank" rel="noopener noreferrer" class="project-link">${escapeHtml(p.externalUrl.replace(/^https?:\/\//, ""))}</a></div>`
+        : "";
+
+      return `
+                <li class="project-row${collapsedClass}" data-cat="${catsAttr}">
+                    <span class="line-num">${num}</span>
+                    <div class="project-meta">
+                        <a href="${detailHref}" class="project-title">${escapeHtml(p.title[lang])}</a>
+                        <span class="project-tags">${escapeHtml(p.tags)}</span>
+                    </div>
+                    <div class="project-body">
+                        <span>${escapeHtml(p.summary[lang])}</span>
+                        ${extLinkHtml}
+                        <div><a href="${detailHref}" class="project-link">${escapeHtml(detailLabel)}</a></div>
+                    </div>
+                </li>`;
+    })
+    .join("\n");
+}
+
+async function build() {
+  const settingsPath = path.join(CONTENT_DIR, "settings.yml");
+  const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
+  const homeTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "home.html"), "utf8");
+  const projectTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "project.html"), "utf8");
+
+  const highlighter = await createHighlighter({
+    themes: ["github-dark"],
+    langs: ["python", "cpp", "c", "javascript", "bash", "yaml", "json", "text"]
+  });
+
+  fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
+  fs.mkdirSync(PUBLIC_DIR, { recursive: true });
+
+  copyDirRecursive(CSS_DIR, path.join(PUBLIC_DIR, "css"));
+  copyDirRecursive(JS_DIR, path.join(PUBLIC_DIR, "js"));
+
+  const cnameSrc = path.join(ROOT, "CNAME");
+  if (fs.existsSync(cnameSrc)) {
+    fs.copyFileSync(cnameSrc, path.join(PUBLIC_DIR, "CNAME"));
+  }
+
+  const projects = loadProjects(highlighter);
+
+  for (const lang of ["sk", "en"]) {
+    const i18n = settings.i18n[lang];
+    const otherLang = lang === "sk" ? "en" : "sk";
+    const canonicalUrl = `${settings.domain}/${lang}/`;
+    const altSkUrl = `${settings.domain}/sk/`;
+    const altEnUrl = `${settings.domain}/en/`;
+    const otherUrl = `${settings.domain}/${otherLang}/`;
+
+    const personalItemsHtml = (i18n.personal_items || [])
+      .map((item) => `<li>${escapeHtml(item)}</li>`)
+      .join("\n                ");
+
+    const projectsHtml = renderProjectRows(projects, lang, i18n.project_detail_link);
+
+    let html = applyConditionals(homeTpl, {
+      is_sk: lang === "sk",
+      is_en: lang === "en"
+    });
+
+    html = renderTemplate(html, {
+      lang,
+      site_name: settings.site_name,
+      domain: settings.domain,
+      ga_id: settings.ga_id,
+      canonical_url: canonicalUrl,
+      alt_sk_url: altSkUrl,
+      alt_en_url: altEnUrl,
+      other_url: otherUrl,
+      contact: settings.contact,
+      i18n,
+      projects_html: projectsHtml,
+      personal_items_html: personalItemsHtml
+    });
+
+    writeFileEnsured(path.join(PUBLIC_DIR, lang, "index.html"), html);
+
+    for (const p of projects) {
+      const pCanonical =
+        lang === "sk"
+          ? `${settings.domain}/sk/projekty/${p.slug}/`
+          : `${settings.domain}/en/projects/${p.slug}/`;
+      const pAltSk = `${settings.domain}/sk/projekty/${p.slug}/`;
+      const pAltEn = `${settings.domain}/en/projects/${p.slug}/`;
+      const homeUrl = `/${lang}/`;
+
+      let pHtml = applyConditionals(projectTpl, {
+        is_sk: lang === "sk",
+        is_en: lang === "en"
+      });
+
+      pHtml = renderTemplate(pHtml, {
+        lang,
+        slug: p.slug,
+        site_name: settings.site_name,
+        domain: settings.domain,
+        ga_id: settings.ga_id,
+        home_url: homeUrl,
+        canonical_url: pCanonical,
+        alt_sk_url: pAltSk,
+        alt_en_url: pAltEn,
+        project_title: p.title[lang],
+        project_summary: p.summary[lang],
+        project_tags: p.tags,
+        project_body_html: p.bodyHtml[lang],
+        contact: settings.contact,
+        i18n
+      });
+
+      const outFile =
+        lang === "sk"
+          ? path.join(PUBLIC_DIR, "sk", "projekty", p.slug, "index.html")
+          : path.join(PUBLIC_DIR, "en", "projects", p.slug, "index.html");
+
+      writeFileEnsured(outFile, pHtml);
+    }
+  }
+
+  const rootRedirect = `<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="refresh" content="0; url=/sk/">
+  <link rel="canonical" href="${settings.domain}/sk/">
+  <title>${escapeHtml(settings.site_name)}</title>
+</head>
+<body>
+  <p><a href="/sk/">Slovensky</a> · <a href="/en/">English</a></p>
+</body>
+</html>
+`;
+  writeFileEnsured(path.join(PUBLIC_DIR, "index.html"), rootRedirect);
+
+  const sitemapUrls = [
+    `${settings.domain}/sk/`,
+    `${settings.domain}/en/`,
+    ...projects.flatMap((p) => [
+      `${settings.domain}/sk/projekty/${p.slug}/`,
+      `${settings.domain}/en/projects/${p.slug}/`
+    ])
+  ];
+  const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapUrls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n")}
+</urlset>
+`;
+  writeFileEnsured(path.join(PUBLIC_DIR, "sitemap.xml"), sitemapXml);
+
+  const robotsTxt = `User-agent: *
+Allow: /
+
+Sitemap: ${settings.domain}/sitemap.xml
+`;
+  writeFileEnsured(path.join(PUBLIC_DIR, "robots.txt"), robotsTxt);
+
+  console.log(`Build dokončený (${projects.length} projektov -> public/).`);
+}
+
+build().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

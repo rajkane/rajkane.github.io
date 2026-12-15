@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ga_id}}"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', '{{ga_id}}');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{project_title}} — {{site_name}}</title>
+    <meta name="description" content="{{project_summary}}">
+    <link rel="canonical" href="{{canonical_url}}">
+    <link rel="alternate" hreflang="sk" href="{{alt_sk_url}}">
+    <link rel="alternate" hreflang="en" href="{{alt_en_url}}">
+    <link rel="alternate" hreflang="x-default" href="{{domain}}/sk/projekty/{{slug}}/">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="{{canonical_url}}">
+    <meta property="og:title" content="{{project_title}} — {{site_name}}">
+    <meta property="og:description" content="{{project_summary}}">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <a href="/{{lang}}/" class="site-title">{{site_name}}</a>
+            <div class="header-controls">
+                <div class="lang-switcher" role="group" aria-label="Language switcher">
+                    <a href="{{alt_sk_url}}" class="lang-btn {{#if is_sk}}is-active{{/if}}" aria-current="{{#if is_sk}}page{{/if}}" aria-label="Slovenčina">SK</a>
+                    <a href="{{alt_en_url}}" class="lang-btn {{#if is_en}}is-active{{/if}}" aria-current="{{#if is_en}}page{{/if}}" aria-label="English">EN</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <article class="prose">
+            <p><a href="{{home_url}}#projekty">← {{i18n.back_to_home}}</a></p>
+            <div class="subtitle">{{project_tags}}</div>
+            {{project_body_html}}
+        </article>
+    </main>
+
+    <footer>
+        <div class="footer-copyright">{{i18n.footer_copyright}}</div>
+    </footer>
+</body>
+</html>
