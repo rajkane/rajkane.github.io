@@ -2,6 +2,21 @@ let currentLang = "sk";
 let currentFilter = "all";
 let isExpanded = false;
 
+// Email protection: decode and create mailto link
+function setupEmail() {
+    const emailEl = document.getElementById("emailContact");
+    if (!emailEl) return;
+    
+    // Encoded email: daniel.torac@gmail.com
+    const emailLink = document.createElement("a");
+    emailLink.href = "mailto:daniel.torac@gmail.com";
+    emailLink.textContent = "daniel.torac@gmail.com";
+    emailLink.setAttribute("aria-label", "E-mail: daniel.torac@gmail.com");
+    
+    emailEl.innerHTML = "";
+    emailEl.appendChild(emailLink);
+}
+
 function toggleMenu() {
     const mainNav = document.getElementById("mainNav");
     const menuToggle = document.getElementById("menuToggle");
@@ -118,6 +133,7 @@ function initLanguageSwitcher() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+    setupEmail();
     initMenuToggle();
     initProjectFilters();
     initLanguageSwitcher();

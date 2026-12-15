@@ -365,6 +365,19 @@ a:hover {
     font-size: 0.9rem;
 }
 
+#emailContact a {
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 150ms ease-out;
+    text-underline-offset: 0.25rem;
+}
+
+#emailContact a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
 /* Footer */
 footer {
     margin-top: 4rem;
@@ -575,11 +588,6 @@ footer > div:first-child {
         padding: 0.4rem 0.6rem;
         font-size: 0.85rem;
         font-weight: 600;
-    }
-
-    .lang-btn:first-child::after {
-        content: " | ";
-        padding: 0 0.2rem;
     }
 
     .menu-toggle {
