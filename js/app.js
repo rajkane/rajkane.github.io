@@ -58,7 +58,7 @@ function updateProjectsView() {
     } else {
         toggleMoreBtn.style.display = "inline";
         const dict = translations[currentLang];
-        toggleMoreBtn.textContent = isExpanded ? dict.show_less : dict.show_more;
+        toggleMoreBtn.textContent = dict.show_more;
     }
 }
 
