@@ -41,21 +41,35 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
   metadata.title_sk = "Upravený názov";
   metadata.title_en = "Updated title";
   fs.writeFileSync(metadataPath, yaml.dump(metadata));
-  fs.writeFileSync(path.join(projectDir, "sk.md"), "---\n---\n# Slovenský obsah\n\n![Obrázok](/images/test.png)\n");
-  fs.writeFileSync(path.join(projectDir, "en.md"), "# English content\n\n![Image](/images/test.png)\n");
+  const formattedContent = [
+    "Inline $x_1$ and price $5 and $10.",
+    "",
+    "$$q = \\frac{a}{b}$$",
+    "",
+    "$$",
+    "\\frac{c}{d}",
+    "$$",
+    "",
+    "| Name | Value |",
+    "| --- | ---: |",
+    "| One | 1 |",
+    "",
+    "```python",
+    "print('$not_math$')",
+    "```"
+  ].join("\n");
+  fs.writeFileSync(path.join(projectDir, "sk.md"), `---\n---\n# Slovenský obsah\n\n![Obrázok](/images/test.png)\n\n${formattedContent}\n`);
+  fs.writeFileSync(path.join(projectDir, "en.md"), `# English content\n\n![Image](/images/test.png)\n\n${formattedContent}\n`);
   fs.mkdirSync(path.join(projectDir, "images"));
   fs.writeFileSync(path.join(projectDir, "images/legacy.png"), "legacy");
   fs.mkdirSync(path.join(dir, config.media.input), { recursive: true });
   fs.writeFileSync(path.join(dir, config.media.input, "test.png"), "uploaded");
-  fs.writeFileSync(path.join(dir, "content/projects/new-project.md"), [
-    "---",
-    "title_sk: Nový projekt",
-    "title_en: New project",
-    'body_sk: "Slovenský text ![Obrázok](/images/test.png)"',
-    'body_en: "English text ![Image](/images/test.png)"',
-    "---",
-    ""
-  ].join("\n"));
+  fs.writeFileSync(path.join(dir, "content/projects/new-project.md"), `---\n${yaml.dump({
+    title_sk: "Nový projekt",
+    title_en: "New project",
+    body_sk: `Slovenský text ![Obrázok](/images/test.png)\n\n${formattedContent}`,
+    body_en: `English text ![Image](/images/test.png)\n\n${formattedContent}`
+  })}---\n`);
 
   const result = spawnSync(process.execPath, ["scripts/build.js"], {
     cwd: dir,
@@ -84,7 +98,18 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
     assert.ok(!html.includes("<hr>"));
     assert.ok(newHtml.includes(newText));
     assert.ok(newHtml.includes('src="/images/test.png"'));
+    for (const projectHtml of [html, newHtml]) {
+      assert.match(projectHtml, /class="katex"/);
+      assert.equal((projectHtml.match(/class="katex-display"/g) || []).length, 2);
+      assert.ok(projectHtml.includes("price $5 and $10"));
+      assert.ok(projectHtml.includes("$not_math$"));
+      assert.match(projectHtml, /class="table-scroll" role="region"[^>]*tabindex="0"><table>/);
+      assert.match(projectHtml, /<pre[^>]*class="shiki/);
+      assert.ok(projectHtml.includes('/css/katex.min.css'));
+    }
     assert.equal(fs.readFileSync(path.join(base, "meteor-station/images/legacy.png"), "utf8"), "legacy");
   }
   assert.equal(fs.readFileSync(path.join(dir, "public/images/test.png"), "utf8"), "uploaded");
+  assert.ok(fs.existsSync(path.join(dir, "public/css/katex.min.css")));
+  assert.ok(fs.existsSync(path.join(dir, "public/css/fonts/KaTeX_Main-Regular.woff2")));
 });

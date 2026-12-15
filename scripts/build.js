@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml";
-import { marked } from "marked";
+import { Marked, Renderer } from "marked";
+import markedKatex from "marked-katex-extension";
 import { createHighlighter } from "shiki";
 
 const ROOT = process.cwd();
@@ -12,6 +14,7 @@ const TEMPLATES_DIR = path.join(ROOT, "templates");
 const CSS_DIR = path.join(ROOT, "css");
 const JS_DIR = path.join(ROOT, "js");
 const PUBLIC_DIR = path.join(ROOT, "public");
+const KATEX_DIR = path.dirname(fileURLToPath(import.meta.resolve("katex/dist/katex.min.css")));
 
 function escapeHtml(str = "") {
   return String(str)
@@ -80,18 +83,26 @@ function loadProjects(highlighter) {
   if (!fs.existsSync(PROJECTS_DIR)) return [];
   const entries = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true });
 
-  const renderer = new marked.Renderer();
-  renderer.code = ({ text, lang }) => {
-    const language = lang || "text";
-    try {
-      return highlighter.codeToHtml(text, {
-        lang: language,
-        theme: "github-dark"
-      });
-    } catch {
-      return `<pre><code>${escapeHtml(text)}</code></pre>`;
-    }
-  };
+  function createMarkdown(lang) {
+    const renderer = new Renderer();
+    renderer.code = ({ text, lang: codeLang }) => {
+      const language = codeLang || "text";
+      try {
+        return highlighter.codeToHtml(text, {
+          lang: language,
+          theme: "github-dark"
+        });
+      } catch {
+        return `<pre tabindex="0"><code>${escapeHtml(text)}</code></pre>`;
+      }
+    };
+    renderer.table = function (token) {
+      const label = lang === "sk" ? "Posúvateľná tabuľka" : "Scrollable table";
+      return `<div class="table-scroll" role="region" aria-label="${label}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
+    };
+    return new Marked({ renderer }, markedKatex({ throwOnError: true }));
+  }
+  const markdown = { sk: createMarkdown("sk"), en: createMarkdown("en") };
 
   const projects = [];
 
@@ -134,8 +145,8 @@ function loadProjects(highlighter) {
           en: meta.summary_en || ""
         },
         bodyHtml: {
-          sk: marked.parse(skMd, { renderer }),
-          en: marked.parse(enMd, { renderer })
+          sk: markdown.sk.parse(skMd),
+          en: markdown.en.parse(enMd)
         }
       });
     } else if (entry.isFile() && entry.name.endsWith(".md")) {
@@ -161,8 +172,8 @@ function loadProjects(highlighter) {
           en: meta.summary_en || ""
         },
         bodyHtml: {
-          sk: marked.parse(skMd, { renderer }),
-          en: marked.parse(enMd, { renderer })
+          sk: markdown.sk.parse(skMd),
+          en: markdown.en.parse(enMd)
         }
       });
     }
@@ -217,6 +228,8 @@ async function build() {
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
   copyDirRecursive(CSS_DIR, path.join(PUBLIC_DIR, "css"));
+  fs.copyFileSync(path.join(KATEX_DIR, "katex.min.css"), path.join(PUBLIC_DIR, "css", "katex.min.css"));
+  fs.cpSync(path.join(KATEX_DIR, "fonts"), path.join(PUBLIC_DIR, "css", "fonts"), { recursive: true });
   copyDirRecursive(JS_DIR, path.join(PUBLIC_DIR, "js"));
   copyDirRecursive(UPLOADS_DIR, path.join(PUBLIC_DIR, "images"));
 

@@ -27,6 +27,11 @@ Obrázky nahrané cez CMS sú v `content/uploads/`. Build ich publikuje pod
 `/images/`, takže rovnaké odkazy fungujú na slovenských aj anglických stránkach.
 Staršie obrázky projektu v jeho podpriečinku `images/` zostávajú podporované.
 
+Vzorce možno v obsahu projektov zapisovať ako `$x^2$` v texte alebo
+`$$x^2$$` na samostatnom riadku. Vykresľujú sa počas buildu pomocou KaTeX,
+bez načítavania skriptov alebo fontov z externej služby. Pri úprave vzorcov
+v Pages CMS používajte režim Source.
+
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:
 adresa je naďalej verejná aj v `content/settings.yml`.

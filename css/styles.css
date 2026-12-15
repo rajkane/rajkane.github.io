@@ -206,6 +206,94 @@ h2 {
     margin-bottom: 0;
 }
 
+.project-content h2 {
+    margin-top: 2rem;
+}
+
+.project-content ul,
+.project-content ol {
+    max-width: 68ch;
+    margin: 0 0 1rem;
+    padding-left: 1.5rem;
+}
+
+.project-content li {
+    padding-left: 0.2rem;
+    margin-bottom: 0.35rem;
+}
+
+.project-content li > ul,
+.project-content li > ol {
+    margin-top: 0.35rem;
+    margin-bottom: 0;
+}
+
+.project-content :not(pre) > code {
+    padding: 0.1em 0.3em;
+    border-radius: 0.2rem;
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+}
+
+.project-content pre {
+    max-width: 100%;
+    margin: 0 0 1.25rem;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    border-radius: 0.4rem;
+    background: #24292e;
+    color: #e1e4e8;
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    line-height: 1.6;
+}
+
+.project-content .table-scroll {
+    max-width: 100%;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+}
+
+.project-content table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.project-content th,
+.project-content td {
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border);
+    vertical-align: top;
+}
+
+.project-content th {
+    background: var(--surface);
+}
+
+.project-content th:not([align]) {
+    text-align: left;
+}
+
+.project-content th code,
+.project-content td code {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.project-content .katex-display {
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0;
+}
+
+.project-content img {
+    max-width: 100%;
+    height: auto;
+}
+
 /* Links */
 a {
     color: var(--accent);
