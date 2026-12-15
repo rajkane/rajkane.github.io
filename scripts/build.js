@@ -7,6 +7,7 @@ import { createHighlighter } from "shiki";
 const ROOT = process.cwd();
 const CONTENT_DIR = path.join(ROOT, "content");
 const PROJECTS_DIR = path.join(CONTENT_DIR, "projects");
+const UPLOADS_DIR = path.join(CONTENT_DIR, "uploads");
 const TEMPLATES_DIR = path.join(ROOT, "templates");
 const CSS_DIR = path.join(ROOT, "css");
 const JS_DIR = path.join(ROOT, "js");
@@ -63,11 +64,11 @@ function copyDirRecursive(src, dest) {
 }
 
 function parseFrontmatterMarkdown(raw) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw);
+  const match = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)([\s\S]*)$/.exec(raw);
   if (!match) {
     return { data: {}, content: raw };
   }
-  const data = yaml.load(match[1]) || {};
+  const data = match[1]?.trim() ? yaml.load(match[1]) || {} : {};
   return { data, content: match[2] || "" };
 }
 
@@ -101,10 +102,10 @@ function loadProjects(highlighter) {
       const skMdPath = path.join(dirPath, "sk.md");
       const enMdPath = path.join(dirPath, "en.md");
       const skMd = fs.existsSync(skMdPath)
-        ? fs.readFileSync(skMdPath, "utf8")
+        ? parseFrontmatterMarkdown(fs.readFileSync(skMdPath, "utf8")).content
         : (meta.body_sk || "");
       const enMd = fs.existsSync(enMdPath)
-        ? fs.readFileSync(enMdPath, "utf8")
+        ? parseFrontmatterMarkdown(fs.readFileSync(enMdPath, "utf8")).content
         : (meta.body_en || "");
 
       const imagesSrc = path.join(dirPath, "images");
@@ -213,6 +214,7 @@ async function build() {
 
   copyDirRecursive(CSS_DIR, path.join(PUBLIC_DIR, "css"));
   copyDirRecursive(JS_DIR, path.join(PUBLIC_DIR, "js"));
+  copyDirRecursive(UPLOADS_DIR, path.join(PUBLIC_DIR, "images"));
 
   const cnameSrc = path.join(ROOT, "CNAME");
   if (fs.existsSync(cnameSrc)) {

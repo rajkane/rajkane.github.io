@@ -1,6 +1,6 @@
 media:
-  input: content/projects
-  output: images
+  input: content/uploads
+  output: /images
 
 settings:
   content:
@@ -84,3 +84,67 @@ content:
       - name: body_en
         label: Obsah (EN)
         type: rich-text
+
+  - name: meteor_station
+    label: Rádiová meteorická stanica
+    type: group
+    items:
+      - name: meteor_station_metadata
+        label: Metadáta
+        type: file
+        path: content/projects/meteor-station/project.yml
+        operations: false
+        fields:
+          - name: title_sk
+            label: Názov (SK)
+            type: string
+            required: true
+          - name: title_en
+            label: Názov (EN)
+            type: string
+            required: true
+          - name: summary_sk
+            label: Zhrnutie (SK)
+            type: text
+          - name: summary_en
+            label: Zhrnutie (EN)
+            type: text
+          - name: tags
+            label: Značky
+            type: string
+          - name: categories
+            label: Kategórie
+            type: select
+            options:
+              multiple: true
+              values:
+                - astro
+                - sw
+                - hw
+          - name: featured
+            label: Zvýraznený projekt
+            type: boolean
+          - name: order
+            label: Poradie
+            type: number
+          - name: external_url
+            label: Externý odkaz
+            type: string
+      - name: meteor_station_sk
+        label: Obsah (SK)
+        type: file
+        path: content/projects/meteor-station/sk.md
+        operations: false
+        fields:
+          - name: body
+            label: Obsah
+            type: rich-text
+      - name: meteor_station_en
+        label: Obsah (EN)
+        type: file
+        path: content/projects/meteor-station/en.md
+        operations: false
+        fields:
+          - name: body
+            label: Obsah
+            type: rich-text
