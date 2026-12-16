@@ -25,6 +25,9 @@ test("CMS projects and uploaded images are published in both languages", async (
   assert.deepEqual(config.media.categories, ["image"]);
   assert.equal(projects.subfolders, false);
   assert.equal(projects.fields.find((field) => field.name === "preview_image")?.type, "image");
+  assert.deepEqual(projects.fields.slice(0, 3).map((field) => field.name), [
+    "title_sk", "title_en", "preview_image"
+  ]);
   assert.deepEqual(existing.items.map((item) => item.path), [
     "content/projects/meteor-station/project.yml",
     "content/projects/meteor-station/sk.md",
@@ -32,6 +35,9 @@ test("CMS projects and uploaded images are published in both languages", async (
   ]);
   assert.ok(existing.items.slice(1).every((item) => item.fields[0].name === "body"));
   assert.equal(existing.items[0].fields.find((field) => field.name === "preview_image")?.type, "image");
+  assert.deepEqual(existing.items[0].fields.slice(0, 3).map((field) => field.name), [
+    "title_sk", "title_en", "preview_image"
+  ]);
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-build-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -54,6 +60,11 @@ test("CMS projects and uploaded images are published in both languages", async (
     assert.ok(image, `${lang} article should render its CMS image`);
     assert.ok(fs.existsSync(path.join(dir, "public", image[1])));
     assert.ok(fs.existsSync(path.join(dir, "public", image[2])));
+    assert.ok(html.includes('<annotation encoding="application/x-tex">S_{event} = T \\times 10^{SNR/10}</annotation>'));
+    assert.ok(html.includes('<annotation encoding="application/x-tex">q = \\frac{4\\pi^2DT}{\\lambda^2r_e}</annotation>'));
+    assert.ok(html.includes('<annotation encoding="application/x-tex">D=2.0\\ \\mathrm{m^2/s}</annotation>'));
+    assert.match(html, /<mfrac>/);
+    assert.match(html, /<msub>/);
   }
 
   const settingsPath = path.join(dir, "content/settings.yml");
@@ -125,6 +136,7 @@ test("CMS projects and uploaded images are published in both languages", async (
   ]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
     assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?<picture class="project-preview"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img src="\/images\/_optimized\/[a-f0-9]+\.jpg"/);
+    assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?class="project-meta"[\s\S]*?class="project-preview"[\s\S]*?class="project-body"/);
     assert.match(home, /project-title">Upravený názov|project-title">Updated title/);
     assert.equal((home.match(/<picture class="project-preview">/g) || []).length, 2);
     const previewImage = home.match(/<picture class="project-preview"><source type="image\/webp" srcset="([^"]+)"><img src="([^"]+)"/);

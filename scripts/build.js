@@ -297,11 +297,11 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
       return `
                 <li class="project-row${collapsedClass}${previewImageHtml ? " has-preview" : ""}" data-cat="${catsAttr}">
                     <span class="line-num">${num}</span>
-                    ${previewImageHtml}
                     <div class="project-meta">
                         <a href="${detailHref}" class="project-title">${escapeHtml(p.title[lang])}</a>
                         <span class="project-tags">${escapeHtml(p.tags)}</span>
                     </div>
+                    ${previewImageHtml}
                     <div class="project-body">
                         <span>${escapeHtml(p.summary[lang])}</span>
                         ${extLinkHtml}

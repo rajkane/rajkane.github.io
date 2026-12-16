@@ -53,6 +53,9 @@ content:
         label: Názov (EN)
         type: string
         required: true
+      - name: preview_image
+        label: Náhľadový obrázok
+        type: image
       - name: summary_sk
         label: Zhrnutie (SK)
         type: text
@@ -80,9 +83,6 @@ content:
       - name: external_url
         label: Externý odkaz
         type: string
-      - name: preview_image
-        label: Náhľadový obrázok
-        type: image
       - name: body_sk
         label: Obsah (SK)
         type: rich-text
@@ -108,6 +108,9 @@ content:
             label: Názov (EN)
             type: string
             required: true
+          - name: preview_image
+            label: Náhľadový obrázok
+            type: image
           - name: summary_sk
             label: Zhrnutie (SK)
             type: text
@@ -135,9 +138,6 @@ content:
           - name: external_url
             label: Externý odkaz
             type: string
-          - name: preview_image
-            label: Náhľadový obrázok
-            type: image
       - name: meteor_station_sk
         label: Obsah (SK)
         type: file

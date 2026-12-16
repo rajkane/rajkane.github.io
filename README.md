@@ -38,8 +38,9 @@ pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximál
 
 Vzorce možno v obsahu projektov zapisovať ako `$x^2$` v texte alebo
 `$$x^2$$` na samostatnom riadku. Vykresľujú sa počas buildu pomocou KaTeX,
-bez načítavania skriptov alebo fontov z externej služby. Pri úprave vzorcov
-v Pages CMS používajte režim Source.
+bez načítavania skriptov alebo fontov z externej služby. Články obsahujúce
+vzorce upravujte v Pages CMS v režime Source aj pri iných zmenách: vizuálny
+editor môže zápis vzorcov pri uložení zmeniť a pokaziť ich zobrazenie.
 
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:
