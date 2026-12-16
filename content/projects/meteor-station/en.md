@@ -4,7 +4,7 @@
 
 ![Dashboard](/images/meteor_radar_dashboard.png)
 
-A passive receiver for meteor reflections of the GRAVES signal at `143.050 MHz`. The Hlohovec station uses an RTL-SDR Blog V4 and a three-element Yagi antenna at azimuth `260°` and elevation `0°`. The system does not transmit.
+A passive receiver for meteor reflections of the GRAVES signal at `143.050 MHz`. The Hlohovec station uses an RPi5, RTL-SDR Blog V4 and a three-element Yagi antenna at azimuth `260°` and elevation `0°`. The system does not transmit.
 
 ## Overview
 
@@ -22,6 +22,7 @@ The spectrogram uses solar-longitude bins `0..359°`; `360°` is only the right 
 ## Requirements
 
 - Python `3.8+`
+- RPi5
 - RTL-SDR compatible receiver
 - the `rtl_power` system utility from the `rtl-sdr` package
 
