@@ -32,7 +32,7 @@ sudo apt install rtl-sdr
 pip install -r requirements.txt
 ```
 
-![Yagi Antena Meteor Radar](/images/yagi_meteor_radar.jpeg)
+![Yagi Antenna Meteor Radar](/images/yagi_meteor_radar.jpeg)
 
 
 ## Konfigurácia collectora
