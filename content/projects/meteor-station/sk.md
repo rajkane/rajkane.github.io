@@ -2,7 +2,7 @@
 ---
 # GRAVES Radarový Detektor Meteorov - Hlohovec  
 
-![Dashboard](images/meteor_radar_dashboard.jpg)
+![Dashboard](/images/meteor_radar_dashboard.png)
 
 Pasívny prijímač meteorických odrazov signálu GRAVES na frekvencii `143.050 MHz`. Stanica v Hlohovci používa RTL-SDR Blog V4 a 3-prvkovú Yagi anténu s azimútom `260°` a eleváciou `0°`. Systém nič nevysiela.
 

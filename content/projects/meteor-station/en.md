@@ -2,7 +2,7 @@
 ---
 # GRAVES Meteor Radar Detector - Hlohovec
 
-![Dashboard](images/meteor_radar_dashboard.jpg)
+![Dashboard](/images/meteor_radar_dashboard.png)
 
 A passive receiver for meteor reflections of the GRAVES signal at `143.050 MHz`. The Hlohovec station uses an RTL-SDR Blog V4 and a three-element Yagi antenna at azimuth `260°` and elevation `0°`. The system does not transmit.
 

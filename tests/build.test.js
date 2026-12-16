@@ -10,6 +10,12 @@ import sharp from "sharp";
 const root = process.cwd();
 
 test("CMS projects and uploaded images are published in both languages", async (t) => {
+  for (const language of ["sk", "en"]) {
+    const markdown = fs.readFileSync(path.join(root, `content/projects/meteor-station/${language}.md`), "utf8");
+    assert.ok(markdown.includes("![Dashboard](/images/meteor_radar_dashboard.png)"));
+  }
+  assert.ok(fs.existsSync(path.join(root, "content/uploads/meteor_radar_dashboard.png")));
+
   const config = yaml.load(fs.readFileSync(path.join(root, ".pages.yml"), "utf8"));
   const projects = config.content.find((item) => item.name === "projects");
   const existing = config.content.find((item) => item.name === "meteor_station");
@@ -33,6 +39,22 @@ test("CMS projects and uploaded images are published in both languages", async (
     fs.cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
   }
   fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
+
+  const actualContentBuild = spawnSync(process.execPath, ["scripts/build.js"], {
+    cwd: dir,
+    encoding: "utf8"
+  });
+  assert.equal(actualContentBuild.status, 0, actualContentBuild.stderr);
+  for (const [lang, projectPath] of [["sk", "projekty"], ["en", "projects"]]) {
+    const html = fs.readFileSync(
+      path.join(dir, "public", lang, projectPath, "meteor-station/index.html"),
+      "utf8"
+    );
+    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)"><img loading="eager" decoding="async" src="([^"]+)"[^>]*alt="Dashboard">/);
+    assert.ok(image, `${lang} article should render its CMS image`);
+    assert.ok(fs.existsSync(path.join(dir, "public", image[1])));
+    assert.ok(fs.existsSync(path.join(dir, "public", image[2])));
+  }
 
   const settingsPath = path.join(dir, "content/settings.yml");
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
@@ -65,8 +87,8 @@ test("CMS projects and uploaded images are published in both languages", async (
     "print('$not_math$')",
     "```"
   ].join("\n");
-  fs.writeFileSync(path.join(projectDir, "sk.md"), `---\n---\n# Slovenský obsah\n\n![Obrázok](/images/test.png)\n\n${formattedContent}\n`);
-  fs.writeFileSync(path.join(projectDir, "en.md"), `# English content\n\n![Image](/images/test.png)\n\n${formattedContent}\n`);
+  fs.writeFileSync(path.join(projectDir, "sk.md"), `---\n---\n# Slovenský obsah\n\n![Obrázok](images/test.png)\n\n${formattedContent}\n`);
+  fs.writeFileSync(path.join(projectDir, "en.md"), `# English content\n\n![Image](images/test.png)\n\n${formattedContent}\n`);
   fs.mkdirSync(path.join(projectDir, "images"));
   fs.writeFileSync(path.join(projectDir, "images/legacy.png"), "legacy");
   const uploadsDir = path.join(dir, config.media.input);
