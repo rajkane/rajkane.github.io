@@ -22,6 +22,7 @@ Spektrogram používa biny slnečnej dĺžky `0..359°`; značka `360°` je iba 
 ## Požiadavky
 
 - Python `3.8+`
+- 3-prvková Yagi anténa
 - RPi5
 - RTL-SDR kompatibilný prijímač
 - systémový nástroj `rtl_power` z balíka `rtl-sdr`
@@ -30,6 +31,9 @@ Spektrogram používa biny slnečnej dĺžky `0..359°`; značka `360°` je iba 
 sudo apt install rtl-sdr
 pip install -r requirements.txt
 ```
+
+![3-Element Yagi Antena](/images/yagi_meteor_radar.jpeg)
+
 
 ## Konfigurácia collectora
 
