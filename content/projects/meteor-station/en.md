@@ -127,6 +127,8 @@ Service logs are available through `journalctl`, not in `logs/`.
 - The dashboard has no authentication. Do not expose port `5000` directly to the public Internet without a reverse proxy and access controls.
 - The SQLite database, virtual environment, and logs are ignored by Git.
 
+![RPi5 SDR Meteor Radar](/images/rpi5_sdr_meteor_radar.jpeg)
+
 ## License
 
 This project is licensed under the **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`).
