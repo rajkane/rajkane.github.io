@@ -5,23 +5,27 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import * as yaml from "js-yaml";
+import sharp from "sharp";
 
 const root = process.cwd();
 
-test("CMS projects and uploaded images are published in both languages", (t) => {
+test("CMS projects and uploaded images are published in both languages", async (t) => {
   const config = yaml.load(fs.readFileSync(path.join(root, ".pages.yml"), "utf8"));
   const projects = config.content.find((item) => item.name === "projects");
   const existing = config.content.find((item) => item.name === "meteor_station");
 
   assert.equal(config.media.input, "content/uploads");
   assert.equal(config.media.output, "/images");
+  assert.deepEqual(config.media.categories, ["image"]);
   assert.equal(projects.subfolders, false);
+  assert.equal(projects.fields.find((field) => field.name === "preview_image")?.type, "image");
   assert.deepEqual(existing.items.map((item) => item.path), [
     "content/projects/meteor-station/project.yml",
     "content/projects/meteor-station/sk.md",
     "content/projects/meteor-station/en.md"
   ]);
   assert.ok(existing.items.slice(1).every((item) => item.fields[0].name === "body"));
+  assert.equal(existing.items[0].fields.find((field) => field.name === "preview_image")?.type, "image");
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-build-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -40,6 +44,7 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
   const metadata = yaml.load(fs.readFileSync(metadataPath, "utf8"));
   metadata.title_sk = "Upravený názov";
   metadata.title_en = "Updated title";
+  metadata.preview_image = "/images/preview.png";
   fs.writeFileSync(metadataPath, yaml.dump(metadata));
   const formattedContent = [
     "Inline $x_1$ and price $5 and $10.",
@@ -54,6 +59,8 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
     "| --- | ---: |",
     "| One | 1 |",
     "",
+    "![Druhý obrázok](/images/second.png)",
+    "",
     "```python",
     "print('$not_math$')",
     "```"
@@ -62,13 +69,26 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
   fs.writeFileSync(path.join(projectDir, "en.md"), `# English content\n\n![Image](/images/test.png)\n\n${formattedContent}\n`);
   fs.mkdirSync(path.join(projectDir, "images"));
   fs.writeFileSync(path.join(projectDir, "images/legacy.png"), "legacy");
-  fs.mkdirSync(path.join(dir, config.media.input), { recursive: true });
-  fs.writeFileSync(path.join(dir, config.media.input, "test.png"), "uploaded");
+  const uploadsDir = path.join(dir, config.media.input);
+  for (const [name, width, height, background] of [
+    ["test.png", 64, 32, "#ef4444"],
+    ["preview.png", 1600, 800, "#3b82f6"],
+    ["second.png", 80, 40, "#22c55e"]
+  ]) {
+    await sharp({ create: { width, height, channels: 4, background } })
+      .png()
+      .toFile(path.join(uploadsDir, name));
+  }
   fs.writeFileSync(path.join(dir, "content/projects/new-project.md"), `---\n${yaml.dump({
     title_sk: "Nový projekt",
     title_en: "New project",
+    preview_image: "/images/preview.png",
     body_sk: `Slovenský text ![Obrázok](/images/test.png)\n\n${formattedContent}`,
     body_en: `English text ![Image](/images/test.png)\n\n${formattedContent}`
+  })}---\n`);
+  fs.writeFileSync(path.join(dir, "content/projects/no-preview.md"), `---\n${yaml.dump({
+    title_sk: "Bez náhľadu",
+    title_en: "No preview"
   })}---\n`);
 
   const result = spawnSync(process.execPath, ["scripts/build.js"], {
@@ -82,6 +102,17 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
     ["en", "projects", "Updated title", "English content", "English text"]
   ]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?<picture class="project-preview"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img src="\/images\/_optimized\/[a-f0-9]+\.jpg"/);
+    assert.match(home, /project-title">Upravený názov|project-title">Updated title/);
+    assert.equal((home.match(/<picture class="project-preview">/g) || []).length, 2);
+    const previewImage = home.match(/<picture class="project-preview"><source type="image\/webp" srcset="([^"]+)"><img src="([^"]+)"/);
+    assert.ok(previewImage);
+    for (const imagePath of [previewImage[1], previewImage[2]]) {
+      assert.ok(fs.existsSync(path.join(dir, "public", imagePath)));
+    }
+    const previewMetadata = await sharp(path.join(dir, "public", previewImage[2])).metadata();
+    assert.equal(previewMetadata.width, 1200);
+    assert.equal(previewMetadata.height, 600);
     const emailLink = home.match(/<div id="emailContact"[^>]*><a href="mailto:([^"]*)">([^<]*)<\/a>/);
     assert.ok(emailLink);
     assert.ok(!home.includes(settings.contact.email));
@@ -94,10 +125,15 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
     const newHtml = fs.readFileSync(path.join(base, "new-project/index.html"), "utf8");
     assert.ok(html.includes(title));
     assert.ok(html.includes(text));
-    assert.ok(html.includes('src="/images/test.png"'));
+    assert.match(html, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
+    assert.match(html, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="80" height="40" alt="Druhý obrázok">/);
+    assert.match(newHtml, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
+    assert.match(newHtml, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="80" height="40" alt="Druhý obrázok">/);
+    assert.match(html, /<meta property="og:image" content="https:\/\/dtorac\.dev\/images\/_optimized\/[a-f0-9]+\.jpg">/);
+    assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
+    assert.match(html, /<meta name="twitter:image" content="https:\/\/dtorac\.dev\/images\/_optimized\/[a-f0-9]+\.jpg">/);
     assert.ok(!html.includes("<hr>"));
     assert.ok(newHtml.includes(newText));
-    assert.ok(newHtml.includes('src="/images/test.png"'));
     for (const projectHtml of [html, newHtml]) {
       assert.match(projectHtml, /class="katex"/);
       assert.equal((projectHtml.match(/class="katex-display"/g) || []).length, 2);
@@ -107,9 +143,24 @@ test("CMS projects and uploaded images are published in both languages", (t) => 
       assert.match(projectHtml, /<pre[^>]*class="shiki/);
       assert.ok(projectHtml.includes('/css/katex.min.css'));
     }
+    const noPreviewHtml = fs.readFileSync(path.join(base, "no-preview/index.html"), "utf8");
+    assert.ok(!noPreviewHtml.includes('property="og:image"'));
+    assert.match(noPreviewHtml, /<meta name="twitter:card" content="summary">/);
     assert.equal(fs.readFileSync(path.join(base, "meteor-station/images/legacy.png"), "utf8"), "legacy");
   }
-  assert.equal(fs.readFileSync(path.join(dir, "public/images/test.png"), "utf8"), "uploaded");
+  assert.ok(fs.existsSync(path.join(dir, "public/images/test.png")));
+  const jpegPaths = new Set();
+  for (const [lang, projectPath] of [["sk", "projekty"], ["en", "projects"]]) {
+    const html = fs.readFileSync(path.join(dir, "public", lang, projectPath, "meteor-station/index.html"), "utf8");
+    for (const [, imagePath] of html.matchAll(/<img[^>]*src="(\/images\/_optimized\/[a-f0-9]+\.jpg)"/g)) {
+      jpegPaths.add(imagePath);
+    }
+  }
+  assert.ok(jpegPaths.size > 0);
+  for (const imagePath of jpegPaths) {
+    assert.ok(fs.existsSync(path.join(dir, "public", imagePath)));
+    assert.ok(fs.existsSync(path.join(dir, "public", imagePath.replace(/\.jpg$/, ".webp"))));
+  }
   assert.ok(fs.existsSync(path.join(dir, "public/css/katex.min.css")));
   assert.ok(fs.existsSync(path.join(dir, "public/css/fonts/KaTeX_Main-Regular.woff2")));
 });

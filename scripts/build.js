@@ -1,9 +1,11 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml";
 import { Marked, Renderer } from "marked";
 import markedKatex from "marked-katex-extension";
+import sharp from "sharp";
 import { createHighlighter } from "shiki";
 
 const ROOT = process.cwd();
@@ -70,6 +72,71 @@ function copyDirRecursive(src, dest) {
   }
 }
 
+function getUploadedImageVariants(src, imageVariants) {
+  try {
+    const pathname = decodeURIComponent(new URL(src, "https://local.invalid").pathname);
+    return imageVariants.get(pathname);
+  } catch {
+    return undefined;
+  }
+}
+
+async function hashFile(filePath) {
+  const hash = createHash("sha256");
+  for await (const chunk of fs.createReadStream(filePath)) {
+    hash.update(chunk);
+  }
+  return hash.digest("hex").slice(0, 20);
+}
+
+async function optimizeUploadedImages() {
+  const imageVariants = new Map();
+  const supportedExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+
+  async function visit(directory) {
+    if (!fs.existsSync(directory)) return;
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const sourcePath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        await visit(sourcePath);
+        continue;
+      }
+
+      if (!entry.isFile() || !supportedExtensions.has(path.extname(entry.name).toLowerCase())) {
+        continue;
+      }
+
+      const metadata = await sharp(sourcePath).metadata();
+      if (!metadata.width || !metadata.height || (metadata.pages ?? 1) > 1) continue;
+
+      const relativePath = path.relative(UPLOADS_DIR, sourcePath).split(path.sep).join("/");
+      const imageHash = await hashFile(sourcePath);
+      const outputDir = path.join(PUBLIC_DIR, "images", "_optimized");
+      fs.mkdirSync(outputDir, { recursive: true });
+
+      const webpPath = path.join(outputDir, `${imageHash}.webp`);
+      const jpegPath = path.join(outputDir, `${imageHash}.jpg`);
+      const resized = sharp(sourcePath)
+        .rotate()
+        .resize({ width: 1200, height: 1600, fit: "inside", withoutEnlargement: true });
+      const [, jpeg] = await Promise.all([
+        resized.clone().webp({ quality: 80, effort: 5 }).toFile(webpPath),
+        resized.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(jpegPath)
+      ]);
+
+      imageVariants.set(`/images/${relativePath}`, {
+        webp: `/images/_optimized/${imageHash}.webp`,
+        jpeg: `/images/_optimized/${imageHash}.jpg`,
+        width: jpeg.width,
+        height: jpeg.height
+      });
+    }
+  }
+
+  await visit(UPLOADS_DIR);
+  return imageVariants;
+}
+
 function parseFrontmatterMarkdown(raw) {
   const match = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)([\s\S]*)$/.exec(raw);
   if (!match) {
@@ -79,12 +146,13 @@ function parseFrontmatterMarkdown(raw) {
   return { data, content: match[2] || "" };
 }
 
-function loadProjects(highlighter) {
+function loadProjects(highlighter, imageVariants) {
   if (!fs.existsSync(PROJECTS_DIR)) return [];
   const entries = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true });
 
   function createMarkdown(lang) {
     const renderer = new Renderer();
+    let imageCount = 0;
     renderer.code = ({ text, lang: codeLang }) => {
       const language = codeLang || "text";
       try {
@@ -100,7 +168,29 @@ function loadProjects(highlighter) {
       const label = lang === "sk" ? "Posúvateľná tabuľka" : "Scrollable table";
       return `<div class="table-scroll" role="region" aria-label="${label}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
     };
-    return new Marked({ renderer }, markedKatex({ throwOnError: true }));
+    renderer.image = function (token) {
+      const loading = imageCount++ === 0 ? "eager" : "lazy";
+      let html = Renderer.prototype.image.call(this, token);
+      const variants = getUploadedImageVariants(token.href, imageVariants);
+      if (variants) {
+        html = html.replace(
+          /^<img src="[^"]*"/,
+          `<img src="${variants.jpeg}" width="${variants.width}" height="${variants.height}"`
+        );
+      }
+
+      html = html.replace("<img ", `<img loading="${loading}" decoding="async" `);
+      return variants
+        ? `<picture class="project-image"><source type="image/webp" srcset="${variants.webp}">${html}</picture>`
+        : html;
+    };
+    const parser = new Marked({ renderer }, markedKatex({ throwOnError: true }));
+    return {
+      parse(content) {
+        imageCount = 0;
+        return parser.parse(content);
+      }
+    };
   }
   const markdown = { sk: createMarkdown("sk"), en: createMarkdown("en") };
 
@@ -136,6 +226,7 @@ function loadProjects(highlighter) {
         categories: Array.isArray(meta.categories) ? meta.categories : [],
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
+        previewImage: meta.preview_image || "",
         title: {
           sk: meta.title_sk || slug,
           en: meta.title_en || slug
@@ -163,6 +254,7 @@ function loadProjects(highlighter) {
         categories: Array.isArray(meta.categories) ? meta.categories : [],
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
+        previewImage: meta.preview_image || "",
         title: {
           sk: meta.title_sk || slug,
           en: meta.title_en || slug
@@ -183,7 +275,7 @@ function loadProjects(highlighter) {
   return projects;
 }
 
-function renderProjectRows(projects, lang, detailLabel) {
+function renderProjectRows(projects, lang, detailLabel, imageVariants) {
   return projects
     .map((p, idx) => {
       const num = String(idx + 1).padStart(2, "0");
@@ -191,14 +283,21 @@ function renderProjectRows(projects, lang, detailLabel) {
       const collapsedClass = !p.featured && idx >= 4 ? " is-collapsed" : "";
       const detailHref =
         lang === "sk" ? `/sk/projekty/${p.slug}/` : `/en/projects/${p.slug}/`;
+      const previewVariants = getUploadedImageVariants(p.previewImage, imageVariants);
+      const previewImageHtml = p.previewImage
+        ? previewVariants
+          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewVariants.webp}"><img src="${previewVariants.jpeg}" alt="" width="${previewVariants.width}" height="${previewVariants.height}" loading="lazy" decoding="async"></picture>`
+          : `<img class="project-preview" src="${escapeHtml(p.previewImage)}" alt="" loading="lazy" decoding="async">`
+        : "";
 
       const extLinkHtml = p.externalUrl
         ? `<div><a href="${escapeHtml(p.externalUrl)}" target="_blank" rel="noopener noreferrer" class="project-link">${escapeHtml(p.externalUrl.replace(/^https?:\/\//, ""))}</a></div>`
         : "";
 
       return `
-                <li class="project-row${collapsedClass}" data-cat="${catsAttr}">
+                <li class="project-row${collapsedClass}${previewImageHtml ? " has-preview" : ""}" data-cat="${catsAttr}">
                     <span class="line-num">${num}</span>
+                    ${previewImageHtml}
                     <div class="project-meta">
                         <a href="${detailHref}" class="project-title">${escapeHtml(p.title[lang])}</a>
                         <span class="project-tags">${escapeHtml(p.tags)}</span>
@@ -232,13 +331,14 @@ async function build() {
   fs.cpSync(path.join(KATEX_DIR, "fonts"), path.join(PUBLIC_DIR, "css", "fonts"), { recursive: true });
   copyDirRecursive(JS_DIR, path.join(PUBLIC_DIR, "js"));
   copyDirRecursive(UPLOADS_DIR, path.join(PUBLIC_DIR, "images"));
+  const imageVariants = await optimizeUploadedImages();
 
   const cnameSrc = path.join(ROOT, "CNAME");
   if (fs.existsSync(cnameSrc)) {
     fs.copyFileSync(cnameSrc, path.join(PUBLIC_DIR, "CNAME"));
   }
 
-  const projects = loadProjects(highlighter);
+  const projects = loadProjects(highlighter, imageVariants);
 
   for (const lang of ["sk", "en"]) {
     const i18n = settings.i18n[lang];
@@ -252,7 +352,7 @@ async function build() {
       .map((item) => `<li>${escapeHtml(item)}</li>`)
       .join("\n                ");
 
-    const projectsHtml = renderProjectRows(projects, lang, i18n.project_detail_link);
+    const projectsHtml = renderProjectRows(projects, lang, i18n.project_detail_link, imageVariants);
 
     let html = applyConditionals(homeTpl, {
       is_sk: lang === "sk",
@@ -285,10 +385,15 @@ async function build() {
       const pAltSk = `${settings.domain}/sk/projekty/${p.slug}/`;
       const pAltEn = `${settings.domain}/en/projects/${p.slug}/`;
       const homeUrl = `/${lang}/`;
+      const ogImage = p.previewImage
+        ? new URL(getUploadedImageVariants(p.previewImage, imageVariants)?.jpeg || p.previewImage, `${settings.domain}/`).href
+        : "";
 
       let pHtml = applyConditionals(projectTpl, {
         is_sk: lang === "sk",
-        is_en: lang === "en"
+        is_en: lang === "en",
+        has_preview_image: Boolean(p.previewImage),
+        no_preview_image: !p.previewImage
       });
 
       pHtml = renderTemplate(pHtml, {
@@ -303,6 +408,7 @@ async function build() {
         alt_en_url: pAltEn,
         project_title: p.title[lang],
         project_summary: p.summary[lang],
+        og_image: ogImage,
         project_tags: p.tags,
         project_body_html: p.bodyHtml[lang],
         contact: settings.contact,

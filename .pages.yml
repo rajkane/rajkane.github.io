@@ -1,6 +1,8 @@
 media:
   input: content/uploads
   output: /images
+  categories:
+    - image
 
 settings:
   content:
@@ -78,6 +80,9 @@ content:
       - name: external_url
         label: Externý odkaz
         type: string
+      - name: preview_image
+        label: Náhľadový obrázok
+        type: image
       - name: body_sk
         label: Obsah (SK)
         type: rich-text
@@ -130,6 +135,9 @@ content:
           - name: external_url
             label: Externý odkaz
             type: string
+          - name: preview_image
+            label: Náhľadový obrázok
+            type: image
       - name: meteor_station_sk
         label: Obsah (SK)
         type: file

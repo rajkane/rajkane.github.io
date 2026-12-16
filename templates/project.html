@@ -31,6 +31,17 @@
     <meta property="og:url" content="{{canonical_url}}">
     <meta property="og:title" content="{{project_title}} — {{site_name}}">
     <meta property="og:description" content="{{project_summary}}">
+    {{#if has_preview_image}}
+    <meta property="og:image" content="{{og_image}}">
+    <meta property="og:image:alt" content="{{project_title}}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{og_image}}">
+    {{/if}}
+    {{#if no_preview_image}}
+    <meta name="twitter:card" content="summary">
+    {{/if}}
+    <meta name="twitter:title" content="{{project_title}} — {{site_name}}">
+    <meta name="twitter:description" content="{{project_summary}}">
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/katex.min.css">
 </head>

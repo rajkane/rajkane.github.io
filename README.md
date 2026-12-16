@@ -23,9 +23,18 @@ obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Existujúcu meteorickú
 stanicu možno v CMS upravovať samostatne: metadáta a obsah SK a EN sú tri
 oddelené položky. Projekt používa priečinok `content/projects/meteor-station/`.
 
-Obrázky nahrané cez CMS sú v `content/uploads/`. Build ich publikuje pod
-`/images/`, takže rovnaké odkazy fungujú na slovenských aj anglických stránkach.
+V CMS nahrávaj obrázky cez existujúcu knižnicu médií pri výbere poľa
+Náhľadový obrázok alebo pri vkladaní obrázka do textu. Ukladajú sa do
+`content/uploads/`; nový priečinok pre každý obrázok vytvárať netreba. Build
+ich publikuje pod `/images/`, takže rovnaké odkazy fungujú na slovenskej aj
+anglickej stránke.
 Staršie obrázky projektu v jeho podpriečinku `images/` zostávajú podporované.
+V obsahu detailu projektu sa prvý Markdown obrázok načíta hneď a ďalšie
+obrázky odložene. Obrázky sa vycentrujú a zmenšia podľa šírky obsahu bez
+zmeny pomeru strán. Build vytvára optimalizované WebP verzie pre web a JPEG
+verzie pre sociálne náhľady z JPG, PNG a WebP obrázkov v `content/uploads/`;
+pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximálnu
+šírku 1200 px; pomer strán sa zachová a menšie obrázky sa nezväčšujú.
 
 Vzorce možno v obsahu projektov zapisovať ako `$x^2$` v texte alebo
 `$$x^2$$` na samostatnom riadku. Vykresľujú sa počas buildu pomocou KaTeX,

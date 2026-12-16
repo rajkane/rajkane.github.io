@@ -10,6 +10,7 @@
     "katex": "0.18.10",
     "marked": "^18.4.2",
     "marked-katex-extension": "^5.1.13",
+    "sharp": "^0.35.6",
     "shiki": "^4.6.1"
   }
 }

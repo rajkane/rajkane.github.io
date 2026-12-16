@@ -290,8 +290,21 @@ h2 {
 }
 
 .project-content img {
+    display: block;
     max-width: 100%;
     height: auto;
+    margin: 1.25rem auto;
+}
+
+.project-content picture.project-image {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 1.25rem auto;
+}
+
+.project-content picture.project-image img {
+    margin: 0;
 }
 
 /* Links */
@@ -376,6 +389,27 @@ a:hover {
 
 .project-row:last-child {
     border-bottom: none;
+}
+
+.project-row.has-preview {
+    grid-template-columns: 2.25rem 6rem minmax(11rem, 15rem) 1fr;
+    align-items: start;
+}
+
+.project-preview {
+    display: block;
+    width: 6rem;
+    height: 4rem;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background: var(--surface);
+}
+
+.project-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .project-row.is-hidden-by-filter,
@@ -608,6 +642,17 @@ footer > div:first-child {
         gap: 0.5rem 0.75rem;
         padding-top: 1rem;
         padding-bottom: 1rem;
+    }
+
+    .project-row.has-preview {
+        grid-template-columns: 1.75rem minmax(0, 1fr);
+    }
+
+    .project-row.has-preview .project-preview {
+        grid-column: 2;
+        width: min(100%, 14rem);
+        height: auto;
+        aspect-ratio: 16 / 9;
     }
 
     .line-num {
