@@ -1,6 +1,7 @@
 ---
 title_sk: Interaktívny atlas oblohy
 title_en: Interactive Sky Atlas
+preview_image: /images/interactive_sky_atlas.png
 summary_sk: >-
   Interaktívny atlas oblohy je webová aplikácia vyvinutá v rámci môjho
   zamestnania vo Hvezdárni a planetáriu M. R. Štefánika v Hlohovci a nasadená
@@ -22,7 +23,10 @@ featured: false
 order: 2
 external_url: http://hvezdaren.org/atlas/
 body_sk: >-
-  # Interaktívny atlas oblohy – používateľská príručka
+  # Interaktívny atlas oblohy
+
+
+  ![Interactive Sky Atlas](/images/interactive_sky_atlas.png)
 
 
   Interaktívny atlas oblohy vám ukáže, kde sa práve nachádzajú Slnko, Mesiac,
@@ -31,9 +35,6 @@ body_sk: >-
 
 
   > **Poznámka:** Samotná aplikácia je dostupná iba v slovenskom jazyku.
-
-
-  ![screenshot.png](screenshot.png)
 
 
   ## 1. Čo uvidíte na obrazovke
