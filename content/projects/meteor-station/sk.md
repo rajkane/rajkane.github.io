@@ -1,6 +1,6 @@
 ---
 ---
-# GRAVES Radarový Detektor Meteorov - Hlohovec  
+# GRAVES Radarový Detektor Meteorov - Hlohovec
 
 ![Dashboard](/images/meteor_radar_dashboard.png)
 
@@ -124,6 +124,6 @@ Logy služieb sú v `journalctl`, nie v priečinku `logs/`.
 
 ## Licencia
 
-Tento projekt je licencovaný pod **GNU Affero General Public License v3.0 alebo novšej** (`AGPL-3.0-or-later`). Plné znenie je v súbore [LICENSE](LICENSE).
+Tento projekt je licencovaný pod **GNU Affero General Public License v3.0 alebo novšej** (`AGPL-3.0-or-later`).
 
 Môžeš kód používať, upravovať a šíriť podľa podmienok AGPL. Ak upravenú verziu dashboardu sprístupníš používateľom cez sieť, musíš im sprístupniť aj zodpovedajúci zdrojový kód tejto verzie.
