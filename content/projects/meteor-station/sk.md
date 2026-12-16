@@ -127,6 +127,8 @@ Logy služieb sú v `journalctl`, nie v priečinku `logs/`.
 - Dashboard nemá autentifikáciu. Nevystavuj port `5000` priamo do verejného internetu bez reverse proxy a prístupových pravidiel.
 - SQLite databáza, virtuálne prostredie a logy sú ignorované Gitom.
 
+![RPi5 SDR Meteor Radar](/images/rpi5_sdr_meteor_radar.jpeg)
+
 ## Licencia
 
 Tento projekt je licencovaný pod **GNU Affero General Public License v3.0 alebo novšej** (`AGPL-3.0-or-later`).
