@@ -22,6 +22,7 @@ The spectrogram uses solar-longitude bins `0..359°`; `360°` is only the right 
 ## Requirements
 
 - Python `3.8+`
+- 3-Element Yagi antenna
 - RPi5
 - RTL-SDR compatible receiver
 - the `rtl_power` system utility from the `rtl-sdr` package
@@ -30,6 +31,9 @@ The spectrogram uses solar-longitude bins `0..359°`; `360°` is only the right 
 sudo apt install rtl-sdr
 pip install -r requirements.txt
 ```
+
+![Yagi Antenna Meteor Radar](/images/yagi_meteor_radar.jpeg)
+
 
 ## Collector Configuration
 
