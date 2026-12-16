@@ -1,6 +1,8 @@
 ---
 ---
-# GRAVES Radarový Detektor Meteorov - Hlohovec
+# GRAVES Radarový Detektor Meteorov - Hlohovec  
+
+![Dashboard](/images/meteor_radar_dashboard.jpg)
 
 Pasívny prijímač meteorických odrazov signálu GRAVES na frekvencii `143.050 MHz`. Stanica v Hlohovci používa RTL-SDR Blog V4 a 3-prvkovú Yagi anténu s azimútom `260°` a eleváciou `0°`. Systém nič nevysiela.
 
@@ -13,7 +15,7 @@ Pasívny prijímač meteorických odrazov signálu GRAVES na frekvencii `143.050
 Dashboard zobrazuje počty udalostí za aktuálnu hodinu, deň a mesiac, posledný meteor, hodinový a denný graf, päťročný spektrogram a dva nezávislé rekordy:
 
 - **Longest Echo**: filtrovaná udalosť s najdlhším trvaním.
-- **Strongest Echo**: udalosť s najvyšším skóre $S_{event}$ z nameraného SNR a trvania.
+- **Strongest Echo**: udalosť s najvyšším skóre $S\_{event}$ z nameraného SNR a trvania.
 
 Spektrogram používa biny slnečnej dĺžky `0..359°`; značka `360°` je iba pravý okraj osi. Kliknutie na bin zobrazí jeho meteorové udalosti.
 
@@ -33,7 +35,7 @@ pip install -r requirements.txt
 Hlavné parametre sú v `collector.py`:
 
 | Konštanta | Hodnota | Význam |
-|---|---:|---|
+| ----------------- | ----------------------: | ---------------------------------- |
 | `TUNER_GAIN` | `40.2 dB` | zosilnenie tunera |
 | `THRESHOLD_DB` | `12.0 dB` | detekčný prah nad dynamickým šumom |
 | `TARGET_FREQ_HZ` | `143050000 Hz` | frekvencia GRAVES |
@@ -59,11 +61,11 @@ Collector vytvorí udalosť pri SNR aspoň `12 dB`. Po skončení echa uloží d
 
 `Duration`, `SNR` a `Doppler` sú namerané hodnoty. Prefix `~` označuje odhadnuté hodnoty veľkosti, hmotnosti a elektrónovej čiarovej hustoty:
 
-$$S_{event} = T \times 10^{SNR/10}$$
+$$S\_{event} = T \\times 10^{SNR/10}$$
 
-$$q = \frac{4\pi^2DT}{\lambda^2r_e}$$
+$$q = \\frac{4\\pi^2DT}{\\lambda^2r\_e}$$
 
-Vzťah pre $q$ používa overdense trail model, frekvenciu GRAVES a $D=2.0\ \mathrm{m^2/s}$. Hmotnosť a priemer používajú empirické vzťahy `15 mg/s` a $2.5T^{1/3}$ mm. Nie sú to priame merania meteoroidu.
+Vzťah pre $q$ používa overdense trail model, frekvenciu GRAVES a $D=2.0\\ \\mathrm{m^2/s}$. Hmotnosť a priemer používajú empirické vzťahy `15 mg/s` a $2.5T^{1/3}$ mm. Nie sú to priame merania meteoroidu.
 
 Dashboard filtruje pravdepodobné artefakty: veľmi dlhé echa a dlhé echa s nízkym počtom peakov, veľkým Dopplerovým driftom alebo nízkym pomerom peakov ku skenom.
 
