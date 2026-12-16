@@ -4,7 +4,7 @@
 
 ![Dashboard](/images/meteor_radar_dashboard.png)
 
-Pasívny prijímač meteorických odrazov signálu GRAVES na frekvencii `143.050 MHz`. Stanica v Hlohovci používa RTL-SDR Blog V4 a 3-prvkovú Yagi anténu s azimútom `260°` a eleváciou `0°`. Systém nič nevysiela.
+Pasívny prijímač meteorických odrazov signálu GRAVES na frekvencii `143.050 MHz`. Stanica v Hlohovci používa RPi5, RTL-SDR Blog V4 a 3-prvkovú Yagi anténu s azimútom `260°` a eleváciou `0°`. Systém nič nevysiela.
 
 ## Prehľad
 
