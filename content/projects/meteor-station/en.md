@@ -124,6 +124,6 @@ Service logs are available through `journalctl`, not in `logs/`.
 
 ## License
 
-This project is licensed under the **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`). See [LICENSE](LICENSE) for the full text.
+This project is licensed under the **GNU Affero General Public License v3.0 or later** (`AGPL-3.0-or-later`).
 
 You may use, modify, and distribute the code under the AGPL terms. If you make a modified dashboard available to users over a network, you must also offer those users the corresponding source code for that version.
