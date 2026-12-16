@@ -2,6 +2,8 @@
 ---
 # GRAVES Meteor Radar Detector - Hlohovec
 
+!\[Dashboard\](/images/meteor\_radar\_dashboard.jpg)
+
 A passive receiver for meteor reflections of the GRAVES signal at `143.050 MHz`. The Hlohovec station uses an RTL-SDR Blog V4 and a three-element Yagi antenna at azimuth `260°` and elevation `0°`. The system does not transmit.
 
 ## Overview
@@ -13,7 +15,7 @@ A passive receiver for meteor reflections of the GRAVES signal at `143.050 MHz`.
 The dashboard shows current-hour, day, and month event counts, the latest meteor, hourly and daily charts, a five-year spectrogram, and two independent records:
 
 - **Longest Echo**: the filtered event with the greatest duration.
-- **Strongest Echo**: the event with the highest $S_{event}$ score from measured SNR and duration.
+- **Strongest Echo**: the event with the highest $S\_{event}$ score from measured SNR and duration.
 
 The spectrogram uses solar-longitude bins `0..359°`; `360°` is only the right edge of the axis. Clicking a bin shows its meteor events.
 
@@ -33,7 +35,7 @@ pip install -r requirements.txt
 The main parameters are in `collector.py`:
 
 | Constant | Value | Meaning |
-|---|---:|---|
+| ----------------- | ----------------------: | --------------------------------------- |
 | `TUNER_GAIN` | `40.2 dB` | tuner gain |
 | `THRESHOLD_DB` | `12.0 dB` | detection threshold above dynamic noise |
 | `TARGET_FREQ_HZ` | `143050000 Hz` | GRAVES frequency |
@@ -59,11 +61,11 @@ The collector starts an event when SNR reaches `12 dB`. When an echo ends, it st
 
 `Duration`, `SNR`, and `Doppler` are measured values. The `~` prefix marks estimated size, mass, and electron line density:
 
-$$S_{event} = T \times 10^{SNR/10}$$
+$$S\_{event} = T \\times 10^{SNR/10}$$
 
-$$q = \frac{4\pi^2DT}{\lambda^2r_e}$$
+$$q = \\frac{4\\pi^2DT}{\\lambda^2r\_e}$$
 
-The $q$ relation uses the overdense-trail model, GRAVES frequency, and $D=2.0\ \mathrm{m^2/s}$. Mass and diameter use empirical relations of `15 mg/s` and $2.5T^{1/3}$ mm. They are not direct meteoroid measurements.
+The $q$ relation uses the overdense-trail model, GRAVES frequency, and $D=2.0\\ \\mathrm{m^2/s}$. Mass and diameter use empirical relations of `15 mg/s` and $2.5T^{1/3}$ mm. They are not direct meteoroid measurements.
 
 The dashboard filters likely artifacts: very long echoes and long echoes with few peaks, large Doppler drift, or a low peak-to-scan ratio.
 
