@@ -12,7 +12,6 @@ i18n:
   sk:
     page_title: "Daniel Toráč"
     page_description: "Osobná stránka Daniela Toráča. Projekty v astronómii, Python, C++, embedded systémy a robotike."
-    subtitle: "Hlohovec · Astronómia a vývoj"
     nav_aria_label: "Navigácia"
     menu_open: "Otvoriť menu"
     menu_close: "Zavrieť menu"
@@ -40,12 +39,9 @@ i18n:
     personal_h2: "Mimo práce"
     personal_items:
       - "Juhoamerické akvárium bez zásahov (60 l)."
-      - "Záhrada a drobné opravy okolo domu."
       - "Elektronika a mikrokontroléry (ESP32, Arduino, Raspberry Pi)."
       - "Linux a občasné hranie na PC."
     contact_h2: "Kontakt"
-    c_city_lbl: "Mesto"
-    c_city_val: "Hlohovec, Slovensko"
     c_email_lbl: "E-mail"
     c_obs_lbl: "Hvezdáreň"
     footer_copyright: "© 2026 Daniel Toráč. All rights reserved."
@@ -53,7 +49,6 @@ i18n:
   en:
     page_title: "Daniel Toráč"
     page_description: "Personal website of Daniel Toráč. Projects in astronomy, Python, C++, embedded systems, and robotics."
-    subtitle: "Hlohovec · Astronomy & Development"
     nav_aria_label: "Navigation"
     menu_open: "Open menu"
     menu_close: "Close menu"
@@ -81,12 +76,9 @@ i18n:
     personal_h2: "Outside work"
     personal_items:
       - "Low-intervention 60 L South American aquarium."
-      - "Garden work and minor home repairs."
       - "Electronics and microcontrollers (ESP32, Arduino, Raspberry Pi)."
       - "Linux and occasional PC gaming."
     contact_h2: "Contact"
-    c_city_lbl: "Location"
-    c_city_val: "Hlohovec, Slovakia"
     c_email_lbl: "Email"
     c_obs_lbl: "Observatory"
     footer_copyright: "© 2026 Daniel Toráč. All rights reserved."

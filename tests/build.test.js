@@ -52,6 +52,16 @@ test("CMS projects and uploaded images are published in both languages", async (
   });
   assert.equal(actualContentBuild.status, 0, actualContentBuild.stderr);
   for (const [lang, projectPath] of [["sk", "projekty"], ["en", "projects"]]) {
+    const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    const about = home.match(/<section id="o-mne"[\s\S]*?<\/section>/)?.[0];
+    const personal = home.match(/<section id="mimo-prace"[\s\S]*?<\/section>/)?.[0];
+    const contact = home.match(/<section id="kontakt"[\s\S]*?<\/section>/)?.[0];
+    assert.ok(about && personal && contact);
+    assert.doesNotMatch(about, /class="subtitle"/);
+    assert.doesNotMatch(personal, /Záhrada a drobné opravy okolo domu|Garden work and minor home repairs/);
+    assert.doesNotMatch(contact, /Hlohovec, (?:Slovensko|Slovakia)/);
+    assert.match(contact, /mailto:/);
+
     const html = fs.readFileSync(
       path.join(dir, "public", lang, projectPath, "meteor-station/index.html"),
       "utf8"
