@@ -327,9 +327,6 @@ body_en: >-
   > **Note:** The application itself is available in Slovak only.
 
 
-  ![screenshot.png](screenshot.png)
-
-
   ## 1. What You Will See on Screen
 
 
