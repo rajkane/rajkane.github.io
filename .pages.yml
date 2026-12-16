@@ -49,10 +49,24 @@ content:
         label: Názov (SK)
         type: string
         required: true
+      - name: slug_sk
+        label: URL projektu (SK)
+        type: string
+        description: "Voliteľné, napr. novy-projekt. Po publikovaní nemeň; prázdne pole ponechá adresu podľa názvu súboru."
+        pattern:
+          regex: '^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$'
+          message: "Použi malé písmená bez diakritiky, číslice a pomlčky medzi slovami."
       - name: title_en
         label: Názov (EN)
         type: string
         required: true
+      - name: slug_en
+        label: URL projektu (EN)
+        type: string
+        description: "Voliteľné, napr. new-project. Po publikovaní nemeň; prázdne pole ponechá adresu podľa názvu súboru."
+        pattern:
+          regex: '^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$'
+          message: "Použi malé písmená bez diakritiky, číslice a pomlčky medzi slovami."
       - name: preview_image
         label: Náhľadový obrázok
         type: image

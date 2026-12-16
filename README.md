@@ -7,7 +7,7 @@ Statická dvojjazyčná stránka vytváraná pomocou Node.js.
 ```sh
 npm ci
 npm run build
-node --test tests/build.test.js
+node --test tests/build.test.js tests/project-urls.test.js
 ```
 
 Výsledná stránka je v priečinku `public/`. GitHub Actions ju pri zmene vetvy
@@ -22,6 +22,13 @@ Nové projekty sa v CMS vytvárajú ako Markdown súbory v `content/projects/`;
 obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Existujúcu meteorickú
 stanicu možno v CMS upravovať samostatne: metadáta a obsah SK a EN sú tri
 oddelené položky. Projekt používa priečinok `content/projects/meteor-station/`.
+
+Pri novom projekte možno v CMS ručne vyplniť voliteľné polia URL projektu
+(SK) a URL projektu (EN), napríklad `novy-projekt` a `new-project`. Používaj
+malé písmená bez diakritiky, číslice a pomlčky medzi slovami. Prázdne pole
+použije názov súboru projektu, takže adresy existujúcich projektov zostanú
+nezmenené. URL po publikovaní nemeň: stará adresa sa automaticky
+nepresmeruje. Duplicitná alebo neplatná URL zastaví build s chybou.
 
 V CMS nahrávaj obrázky cez existujúcu knižnicu médií pri výbere poľa
 Náhľadový obrázok alebo pri vkladaní obrázka do textu. Ukladajú sa do

@@ -146,6 +146,23 @@ function parseFrontmatterMarkdown(raw) {
   return { data, content: match[2] || "" };
 }
 
+function projectSlugs(meta, fallback) {
+  return Object.fromEntries(["sk", "en"].map((lang) => {
+    const value = meta[`slug_${lang}`];
+    if (value === undefined || value === null || value === "") return [lang, fallback];
+    if (typeof value !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) {
+      throw new Error(`Invalid slug_${lang} for project "${fallback}": ${value}`);
+    }
+    return [lang, value];
+  }));
+}
+
+function projectPath(project, lang) {
+  return lang === "sk"
+    ? `/sk/projekty/${project.slugs.sk}/`
+    : `/en/projects/${project.slugs.en}/`;
+}
+
 function loadProjects(highlighter, imageVariants) {
   if (!fs.existsSync(PROJECTS_DIR)) return [];
   const entries = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true });
@@ -204,6 +221,7 @@ function loadProjects(highlighter, imageVariants) {
       if (!fs.existsSync(metaPath)) continue;
 
       const meta = yaml.load(fs.readFileSync(metaPath, "utf8")) || {};
+      const slugs = projectSlugs(meta, slug);
       const skMdPath = path.join(dirPath, "sk.md");
       const enMdPath = path.join(dirPath, "en.md");
       const skMd = fs.existsSync(skMdPath)
@@ -215,12 +233,13 @@ function loadProjects(highlighter, imageVariants) {
 
       const imagesSrc = path.join(dirPath, "images");
       if (fs.existsSync(imagesSrc)) {
-        copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "sk", "projekty", slug, "images"));
-        copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "en", "projects", slug, "images"));
+        copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "sk", "projekty", slugs.sk, "images"));
+        copyDirRecursive(imagesSrc, path.join(PUBLIC_DIR, "en", "projects", slugs.en, "images"));
       }
 
       projects.push({
         slug,
+        slugs,
         order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
         featured: Boolean(meta.featured),
         categories: Array.isArray(meta.categories) ? meta.categories : [],
@@ -249,6 +268,7 @@ function loadProjects(highlighter, imageVariants) {
 
       projects.push({
         slug,
+        slugs: projectSlugs(meta, slug),
         order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
         featured: Boolean(meta.featured),
         categories: Array.isArray(meta.categories) ? meta.categories : [],
@@ -271,6 +291,16 @@ function loadProjects(highlighter, imageVariants) {
     }
   }
 
+  for (const lang of ["sk", "en"]) {
+    const seen = new Map();
+    for (const project of projects) {
+      const slug = project.slugs[lang];
+      if (seen.has(slug)) {
+        throw new Error(`Duplicate ${lang} project URL "${slug}": "${seen.get(slug)}" and "${project.slug}"`);
+      }
+      seen.set(slug, project.slug);
+    }
+  }
   projects.sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
   return projects;
 }
@@ -281,8 +311,7 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
       const num = String(idx + 1).padStart(2, "0");
       const catsAttr = escapeHtml(p.categories.join(" "));
       const collapsedClass = !p.featured && idx >= 4 ? " is-collapsed" : "";
-      const detailHref =
-        lang === "sk" ? `/sk/projekty/${p.slug}/` : `/en/projects/${p.slug}/`;
+      const detailHref = projectPath(p, lang);
       const previewVariants = getUploadedImageVariants(p.previewImage, imageVariants);
       const previewImageHtml = p.previewImage
         ? previewVariants
@@ -378,12 +407,9 @@ async function build() {
     writeFileEnsured(path.join(PUBLIC_DIR, lang, "index.html"), html);
 
     for (const p of projects) {
-      const pCanonical =
-        lang === "sk"
-          ? `${settings.domain}/sk/projekty/${p.slug}/`
-          : `${settings.domain}/en/projects/${p.slug}/`;
-      const pAltSk = `${settings.domain}/sk/projekty/${p.slug}/`;
-      const pAltEn = `${settings.domain}/en/projects/${p.slug}/`;
+      const pCanonical = `${settings.domain}${projectPath(p, lang)}`;
+      const pAltSk = `${settings.domain}${projectPath(p, "sk")}`;
+      const pAltEn = `${settings.domain}${projectPath(p, "en")}`;
       const homeUrl = `/${lang}/`;
       const ogImage = p.previewImage
         ? new URL(getUploadedImageVariants(p.previewImage, imageVariants)?.jpeg || p.previewImage, `${settings.domain}/`).href
@@ -398,7 +424,6 @@ async function build() {
 
       pHtml = renderTemplate(pHtml, {
         lang,
-        slug: p.slug,
         site_name: settings.site_name,
         domain: settings.domain,
         ga_id: settings.ga_id,
@@ -415,10 +440,7 @@ async function build() {
         i18n
       });
 
-      const outFile =
-        lang === "sk"
-          ? path.join(PUBLIC_DIR, "sk", "projekty", p.slug, "index.html")
-          : path.join(PUBLIC_DIR, "en", "projects", p.slug, "index.html");
+      const outFile = path.join(PUBLIC_DIR, projectPath(p, lang), "index.html");
 
       writeFileEnsured(outFile, pHtml);
     }
@@ -443,8 +465,8 @@ async function build() {
     `${settings.domain}/sk/`,
     `${settings.domain}/en/`,
     ...projects.flatMap((p) => [
-      `${settings.domain}/sk/projekty/${p.slug}/`,
-      `${settings.domain}/en/projects/${p.slug}/`
+      `${settings.domain}${projectPath(p, "sk")}`,
+      `${settings.domain}${projectPath(p, "en")}`
     ])
   ];
   const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>

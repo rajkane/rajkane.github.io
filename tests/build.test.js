@@ -25,8 +25,8 @@ test("CMS projects and uploaded images are published in both languages", async (
   assert.deepEqual(config.media.categories, ["image"]);
   assert.equal(projects.subfolders, false);
   assert.equal(projects.fields.find((field) => field.name === "preview_image")?.type, "image");
-  assert.deepEqual(projects.fields.slice(0, 3).map((field) => field.name), [
-    "title_sk", "title_en", "preview_image"
+  assert.deepEqual(projects.fields.slice(0, 5).map((field) => field.name), [
+    "title_sk", "slug_sk", "title_en", "slug_en", "preview_image"
   ]);
   assert.deepEqual(existing.items.map((item) => item.path), [
     "content/projects/meteor-station/project.yml",
