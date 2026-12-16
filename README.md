@@ -7,7 +7,7 @@ Statická dvojjazyčná stránka vytváraná pomocou Node.js.
 ```sh
 npm ci
 npm run build
-node --test tests/build.test.js tests/project-urls.test.js
+node --test tests/build.test.js tests/project-urls.test.js tests/csp.test.js
 ```
 
 Výsledná stránka je v priečinku `public/`. GitHub Actions ju pri zmene vetvy
@@ -42,6 +42,9 @@ zmeny pomeru strán. Build vytvára optimalizované WebP verzie pre web a JPEG
 verzie pre sociálne náhľady z JPG, PNG a WebP obrázkov v `content/uploads/`;
 pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximálnu
 šírku 1200 px; pomer strán sa zachová a menšie obrázky sa nezväčšujú.
+
+CSP povoľuje základné meranie Google Analytics bez povoľovania všetkých
+vložených skriptov. Reklamné požiadavky na DoubleClick zostávajú blokované.
 
 Vzorce možno v obsahu projektov zapisovať ako `$x^2$` v texte alebo
 `$$x^2$$` na samostatnom riadku. Vykresľujú sa počas buildu pomocou KaTeX,

@@ -1,8 +1,9 @@
 let currentFilter = "all";
 let isExpanded = false;
+const siteStrings = document.currentScript.dataset;
 
 function getStrings() {
-    const s = window.SITE_I18N || {};
+    const s = siteStrings;
     return {
         menuOpen: s.menuOpen || "Otvoriť menu",
         menuClose: s.menuClose || "Zavrieť menu",

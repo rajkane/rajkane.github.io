@@ -1,25 +1,20 @@
 <!DOCTYPE html>
 <html lang="{{lang}}">
 <head>
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ga_id}}"></script>
-    <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', '{{ga_id}}');
-    </script>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self';
+    script-src 'self' https://www.googletagmanager.com;
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: https:;
     font-src 'self';
-    connect-src 'self';
+    connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com;
     object-src 'none';
     base-uri 'self';
     upgrade-insecure-requests;
     ">
+    <script async src="https://www.googletagmanager.com/gtag/js?id={{ga_id_url}}"></script>
+    <script src="/js/analytics.js" data-ga-id="{{ga_id_attr}}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{project_title}} — {{site_name}}</title>
     <meta name="description" content="{{project_summary}}">

@@ -392,7 +392,8 @@ async function build() {
       lang,
       site_name: settings.site_name,
       domain: settings.domain,
-      ga_id: settings.ga_id,
+      ga_id_url: encodeURIComponent(settings.ga_id),
+      ga_id_attr: escapeHtml(settings.ga_id),
       email_encoded: encodeHtmlEntities(settings.contact.email),
       canonical_url: canonicalUrl,
       alt_sk_url: altSkUrl,
@@ -400,6 +401,10 @@ async function build() {
       other_url: otherUrl,
       contact: settings.contact,
       i18n,
+      i18n_attrs: Object.fromEntries(
+        ["menu_open", "menu_close", "show_more", "show_less", "projects_shown_status"]
+          .map((key) => [key, escapeHtml(i18n[key])])
+      ),
       projects_html: projectsHtml,
       personal_items_html: personalItemsHtml
     });
@@ -426,7 +431,8 @@ async function build() {
         lang,
         site_name: settings.site_name,
         domain: settings.domain,
-        ga_id: settings.ga_id,
+        ga_id_url: encodeURIComponent(settings.ga_id),
+        ga_id_attr: escapeHtml(settings.ga_id),
         home_url: homeUrl,
         canonical_url: pCanonical,
         alt_sk_url: pAltSk,
