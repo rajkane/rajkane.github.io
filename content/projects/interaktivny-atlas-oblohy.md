@@ -313,7 +313,10 @@ body_sk: >-
   `assets/vendor/ASTRONOMY-ENGINE-LICENSE.txt`). Hviezdy pochádzajú z
   d3-celestial (BSD-3-Clause) v `assets/js/star-data.js`.
 body_en: >-
-  # Interactive Sky Atlas – User Guide
+  # Interactive Sky Atlas
+
+
+  ![Interactive Sky Atlas](/images/interactive_sky_atlas.png)
 
 
   The Interactive Sky Atlas shows you where the Sun, Moon, planets, and bright
