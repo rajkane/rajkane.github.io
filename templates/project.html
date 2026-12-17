@@ -13,8 +13,6 @@
     base-uri 'self';
     upgrade-insecure-requests;
     ">
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ga_id_url}}"></script>
-    <script src="/js/analytics.js" data-ga-id="{{ga_id_attr}}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{project_title}} — {{site_name}}</title>
     <meta name="description" content="{{project_summary}}">
@@ -63,6 +61,9 @@
 
     <footer>
         <div class="footer-copyright">{{i18n.footer_copyright}}</div>
+        <a href="{{privacy_url}}">{{privacy_label}}</a>
+        <button type="button" class="cookie-settings" data-cookie-settings>{{cookie_settings_label}}</button>
     </footer>
+    {{cookie_consent}}
 </body>
 </html>

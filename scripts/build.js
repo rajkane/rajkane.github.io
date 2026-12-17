@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml";
 import { Marked, Renderer } from "marked";
 import markedKatex from "marked-katex-extension";
+import katex from "katex";
 import sharp from "sharp";
 import { createHighlighter } from "shiki";
 
@@ -201,7 +202,30 @@ function loadProjects(highlighter, imageVariants) {
         ? `<picture class="project-image"><source type="image/webp" srcset="${variants.webp}">${html}</picture>`
         : html;
     };
-    const parser = new Marked({ renderer }, markedKatex({ throwOnError: true }));
+    const parser = new Marked({ renderer }, markedKatex({ throwOnError: true }), {
+      extensions: [
+        {
+          name: "bracketMath",
+          level: "block",
+          start(src) { return src.indexOf("\\["); },
+          tokenizer(src) {
+            const match = /^\\\[([\s\S]+?)\\\](?:[ \t]*(?:\n|$))/.exec(src);
+            if (match) return { type: "bracketMath", raw: match[0], text: match[1].trim() };
+          },
+          renderer(token) { return katex.renderToString(token.text, { displayMode: true, throwOnError: true }); }
+        },
+        {
+          name: "parenthesisMath",
+          level: "inline",
+          start(src) { return src.indexOf("\\("); },
+          tokenizer(src) {
+            const match = /^\\\((.+?)\\\)/.exec(src);
+            if (match) return { type: "parenthesisMath", raw: match[0], text: match[1] };
+          },
+          renderer(token) { return katex.renderToString(token.text, { throwOnError: true }); }
+        }
+      ]
+    });
     return {
       parse(content) {
         imageCount = 0;
@@ -349,6 +373,8 @@ async function build() {
   }
   const homeTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "home.html"), "utf8");
   const projectTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "project.html"), "utf8");
+  const consentTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "cookie-consent.html"), "utf8");
+  const privacyTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "privacy.html"), "utf8");
 
   const highlighter = await createHighlighter({
     themes: ["github-dark"],
@@ -379,10 +405,13 @@ async function build() {
     const altSkUrl = `${settings.domain}/sk/`;
     const altEnUrl = `${settings.domain}/en/`;
     const otherUrl = `${settings.domain}/${otherLang}/`;
-
-    const personalItemsHtml = (i18n.personal_items || [])
-      .map((item) => `<li>${escapeHtml(item)}</li>`)
-      .join("\n                ");
+    const cookieConsent = renderTemplate(applyConditionals(consentTpl, {
+      is_sk: lang === "sk",
+      is_en: lang === "en"
+    }), { ga_id_attr: escapeHtml(settings.ga_id) });
+    const cookieSettingsLabel = lang === "sk" ? "Nastavenia cookies" : "Cookie settings";
+    const privacyUrl = lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/";
+    const privacyLabel = lang === "sk" ? "Ochrana súkromia" : "Privacy notice";
 
     const projectsHtml = renderProjectRows(projects, lang, i18n.project_detail_link, imageVariants);
 
@@ -395,8 +424,10 @@ async function build() {
       lang,
       site_name: settings.site_name,
       domain: settings.domain,
-      ga_id_url: encodeURIComponent(settings.ga_id),
-      ga_id_attr: escapeHtml(settings.ga_id),
+      cookie_consent: cookieConsent,
+      cookie_settings_label: cookieSettingsLabel,
+      privacy_url: privacyUrl,
+      privacy_label: privacyLabel,
       email_encoded: encodeHtmlEntities(settings.contact.email),
       canonical_url: canonicalUrl,
       alt_sk_url: altSkUrl,
@@ -409,8 +440,7 @@ async function build() {
         ["menu_open", "menu_close", "show_more", "show_less", "projects_shown_status"]
           .map((key) => [key, escapeHtml(i18n[key])])
       ),
-      projects_html: projectsHtml,
-      personal_items_html: personalItemsHtml
+      projects_html: projectsHtml
     });
 
     writeFileEnsured(path.join(PUBLIC_DIR, lang, "index.html"), html);
@@ -435,8 +465,10 @@ async function build() {
         lang,
         site_name: settings.site_name,
         domain: settings.domain,
-        ga_id_url: encodeURIComponent(settings.ga_id),
-        ga_id_attr: escapeHtml(settings.ga_id),
+        cookie_consent: cookieConsent,
+        cookie_settings_label: cookieSettingsLabel,
+        privacy_url: privacyUrl,
+        privacy_label: privacyLabel,
         home_url: homeUrl,
         canonical_url: pCanonical,
         alt_sk_url: pAltSk,
@@ -455,6 +487,26 @@ async function build() {
 
       writeFileEnsured(outFile, pHtml);
     }
+
+    const privacySk = `${settings.domain}/sk/ochrana-sukromia/`;
+    const privacyEn = `${settings.domain}/en/privacy/`;
+    const privacyHtml = renderTemplate(applyConditionals(privacyTpl, {
+      is_sk: lang === "sk",
+      is_en: lang === "en"
+    }), {
+      lang,
+      site_name: escapeHtml(settings.site_name),
+      email_encoded: encodeHtmlEntities(settings.contact.email),
+      privacy_label: privacyLabel,
+      canonical_url: `${settings.domain}${privacyUrl}`,
+      alt_sk_url: privacySk,
+      alt_en_url: privacyEn,
+      default_url: settings.default_lang === "sk" ? privacySk : privacyEn,
+      footer_copyright: escapeHtml(i18n.footer_copyright),
+      cookie_settings_label: cookieSettingsLabel,
+      cookie_consent: cookieConsent
+    });
+    writeFileEnsured(path.join(PUBLIC_DIR, privacyUrl, "index.html"), privacyHtml);
   }
 
   const rootRedirect = `<!DOCTYPE html>
@@ -471,6 +523,10 @@ async function build() {
 </html>
 `;
   writeFileEnsured(path.join(PUBLIC_DIR, "index.html"), rootRedirect);
+  const notFoundTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "404.html"), "utf8");
+  writeFileEnsured(path.join(PUBLIC_DIR, "404.html"), renderTemplate(notFoundTpl, {
+    site_name: escapeHtml(settings.site_name)
+  }));
 
   const sitemapUrls = [
     `${settings.domain}/sk/`,

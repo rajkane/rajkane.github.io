@@ -13,8 +13,6 @@
     base-uri 'self';
     upgrade-insecure-requests;
     ">
-    <script async src="https://www.googletagmanager.com/gtag/js?id={{ga_id_url}}"></script>
-    <script src="/js/analytics.js" data-ga-id="{{ga_id_attr}}"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{i18n.page_title}}</title>
     <meta name="description" content="{{i18n.page_description}}">
@@ -51,7 +49,6 @@
                 <li><a href="#o-mne">{{i18n.nav_about}}</a></li>
                 <li><a href="#praca">{{i18n.nav_work}}</a></li>
                 <li><a href="#projekty">{{i18n.nav_projects}}</a></li>
-                <li><a href="#mimo-prace">{{i18n.nav_personal}}</a></li>
                 <li><a href="#kontakt">{{i18n.nav_contact}}</a></li>
             </ul>
         </nav>
@@ -89,13 +86,6 @@
             </ul>
         </section>
 
-        <section id="mimo-prace">
-            <h2>{{i18n.personal_h2}}</h2>
-            <ul class="plain-list">
-                {{personal_items_html}}
-            </ul>
-        </section>
-
         <section id="kontakt">
             <h2>{{i18n.contact_h2}}</h2>
             <div class="contact-grid">
@@ -113,8 +103,11 @@
 
     <footer>
         <div class="footer-copyright">{{i18n.footer_copyright}}</div>
+        <a href="{{privacy_url}}">{{privacy_label}}</a>
+        <button type="button" class="cookie-settings" data-cookie-settings>{{cookie_settings_label}}</button>
     </footer>
 
+    {{cookie_consent}}
     <script src="/js/app.js"
         data-menu-open="{{i18n_attrs.menu_open}}"
         data-menu-close="{{i18n_attrs.menu_close}}"

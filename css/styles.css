@@ -463,20 +463,6 @@ a:hover {
     font-size: 0.85rem;
 }
 
-/* Lists */
-.plain-list {
-    max-width: 68ch;
-    padding-left: 1.25rem;
-}
-
-.plain-list li {
-    margin-bottom: 0.5rem;
-}
-
-.plain-list li:last-child {
-    margin-bottom: 0;
-}
-
 /* Contact section */
 .contact-grid {
     display: grid;
@@ -535,6 +521,50 @@ footer > div:first-child {
     font-size: 0.8rem;
     opacity: 0.75;
 }
+
+.cookie-settings {
+    align-self: center;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.cookie-banner {
+    position: fixed;
+    z-index: 100;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    max-width: 42rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    margin: 0 auto;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.4rem;
+    background: var(--bg);
+    box-shadow: 0 0.25rem 1.5rem rgba(0, 0, 0, 0.2);
+    font-size: 0.9rem;
+}
+
+.cookie-banner[hidden] { display: none; }
+.cookie-banner h2 { margin-bottom: 0.5rem; }
+.cookie-banner p { margin-bottom: 0.75rem; }
+.cookie-banner p:last-child { margin-bottom: 0; }
+.cookie-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cookie-actions button {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--accent);
+    border-radius: 0.25rem;
+    background: var(--bg);
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+}
+.cookie-error { color: #a00000; }
 
 /* Mobile responsive */
 @media (max-width: 48rem) {
@@ -703,10 +733,6 @@ footer > div:first-child {
 
     .mono-value {
         font-size: 0.9rem;
-    }
-
-    .plain-list {
-        font-size: 0.95rem;
     }
 
     footer {

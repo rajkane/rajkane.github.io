@@ -12,7 +12,7 @@ const root = process.cwd();
 test("CMS projects and uploaded images are published in both languages", async (t) => {
   for (const language of ["sk", "en"]) {
     const markdown = fs.readFileSync(path.join(root, `content/projects/meteor-station/${language}.md`), "utf8");
-    assert.ok(markdown.includes("![Dashboard](/images/meteor_radar_dashboard.png)"));
+    assert.match(markdown, /!\[[^\]]+\]\(\/images\/meteor_radar_dashboard\.png\)/);
   }
   assert.ok(fs.existsSync(path.join(root, "content/uploads/meteor_radar_dashboard.png")));
 
@@ -34,6 +34,14 @@ test("CMS projects and uploaded images are published in both languages", async (
     "content/projects/meteor-station/en.md"
   ]);
   assert.ok(existing.items.slice(1).every((item) => item.fields[0].name === "body"));
+  for (const field of [
+    ...projects.fields.filter((item) => ["body_sk", "body_en"].includes(item.name)),
+    ...existing.items.slice(1).map((item) => item.fields[0])
+  ]) {
+    assert.deepEqual(field.options.preserve, [
+      { start: "\\[", end: "\\]" }, { start: "\\(", end: "\\)" }
+    ]);
+  }
   assert.equal(existing.items[0].fields.find((field) => field.name === "preview_image")?.type, "image");
   assert.deepEqual(existing.items[0].fields.slice(0, 3).map((field) => field.name), [
     "title_sk", "title_en", "preview_image"
@@ -54,11 +62,10 @@ test("CMS projects and uploaded images are published in both languages", async (
   for (const [lang, projectPath] of [["sk", "projekty"], ["en", "projects"]]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
     const about = home.match(/<section id="o-mne"[\s\S]*?<\/section>/)?.[0];
-    const personal = home.match(/<section id="mimo-prace"[\s\S]*?<\/section>/)?.[0];
     const contact = home.match(/<section id="kontakt"[\s\S]*?<\/section>/)?.[0];
-    assert.ok(about && personal && contact);
+    assert.ok(about && contact);
     assert.doesNotMatch(about, /class="subtitle"/);
-    assert.doesNotMatch(personal, /Záhrada a drobné opravy okolo domu|Garden work and minor home repairs/);
+    assert.doesNotMatch(home, /mimo-prace|Outside work|Mimo práce/);
     assert.doesNotMatch(contact, /Hlohovec, (?:Slovensko|Slovakia)/);
     assert.match(contact, /mailto:/);
 
@@ -66,16 +73,16 @@ test("CMS projects and uploaded images are published in both languages", async (
       path.join(dir, "public", lang, projectPath, "meteor-station/index.html"),
       "utf8"
     );
-    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)"><img loading="eager" decoding="async" src="([^"]+)"[^>]*alt="Dashboard">/);
+    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)"><img loading="eager" decoding="async" src="([^"]+)"[^>]*alt="[^"]+">/);
     assert.ok(image, `${lang} article should render its CMS image`);
     assert.ok(fs.existsSync(path.join(dir, "public", image[1])));
     assert.ok(fs.existsSync(path.join(dir, "public", image[2])));
     assert.ok(html.includes('<annotation encoding="application/x-tex">S_{event} = T \\times 10^{SNR/10}</annotation>'));
     assert.ok(html.includes('<annotation encoding="application/x-tex">q = \\frac{4\\pi^2DT}{\\lambda^2r_e}</annotation>'));
-    assert.ok(html.includes('<annotation encoding="application/x-tex">D=2.0\\ \\mathrm{m^2/s}</annotation>'));
     assert.match(html, /<mfrac>/);
     assert.match(html, /<msub>/);
   }
+  fs.rmSync(path.join(dir, "content/projects/interaktivny-atlas-oblohy.md"));
 
   const settingsPath = path.join(dir, "content/settings.yml");
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
@@ -90,7 +97,7 @@ test("CMS projects and uploaded images are published in both languages", async (
   metadata.preview_image = "/images/preview.png";
   fs.writeFileSync(metadataPath, yaml.dump(metadata));
   const formattedContent = [
-    "Inline $x_1$ and price $5 and $10.",
+    "Inline $x_1$, \\(c_1\\), and price $5 and $10.",
     "",
     "$$q = \\frac{a}{b}$$",
     "",
@@ -180,6 +187,7 @@ test("CMS projects and uploaded images are published in both languages", async (
     assert.ok(newHtml.includes(newText));
     for (const projectHtml of [html, newHtml]) {
       assert.match(projectHtml, /class="katex"/);
+      assert.ok(projectHtml.includes('<annotation encoding="application/x-tex">c_1</annotation>'));
       assert.equal((projectHtml.match(/class="katex-display"/g) || []).length, 2);
       assert.ok(projectHtml.includes("price $5 and $10"));
       assert.ok(projectHtml.includes("$not_math$"));

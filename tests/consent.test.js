@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+
+const source = fs.readFileSync("js/analytics.js", "utf8");
+
+function run(saved, { storageFails = false } = {}) {
+  const entries = new Map(saved ? [["analytics-consent", JSON.stringify(saved)]] : []);
+  const scripts = [];
+  const errors = [];
+  const cookieWrites = [];
+  const actions = ["accepted", "rejected"].map((choice) => ({
+    dataset: { cookieChoice: choice },
+    addEventListener(_type, callback) { this.click = callback; },
+    focus() {}
+  }));
+  const error = { hidden: true };
+  const banner = {
+    hidden: true,
+    querySelector(selector) { return selector === ".cookie-error" ? error : actions[0]; },
+    querySelectorAll() { return actions; }
+  };
+  const settings = { addEventListener(_type, callback) { this.click = callback; } };
+  const document = {
+    currentScript: { dataset: { gaId: "G-TEST" } },
+    getElementById() { return banner; },
+    querySelectorAll() { return [settings]; },
+    createElement() { return {}; },
+    head: { appendChild(script) { scripts.push(script); } },
+    get cookie() { return "_ga=old; _ga_ABC=old; unrelated=keep"; },
+    set cookie(value) { cookieWrites.push(value); }
+  };
+  let reloads = 0;
+  const location = { hostname: "example.test", reload() { reloads++; } };
+  const localStorage = {
+    getItem(key) { return entries.get(key) ?? null; },
+    setItem(key, value) {
+      if (storageFails) throw new Error("storage blocked");
+      entries.set(key, value);
+    }
+  };
+  const window = { addEventListener() {} };
+  vm.runInNewContext(source, { document, localStorage, window, location, console: { error: (...args) => errors.push(args) }, Date, JSON });
+  return { actions, banner, error, settings, scripts, cookieWrites, entries, errors, window, reloads: () => reloads };
+}
+
+test("analytics requires consent, remembers rejection and supports withdrawal", () => {
+  const fresh = run();
+  assert.equal(fresh.banner.hidden, false);
+  assert.equal(fresh.scripts.length, 0);
+  assert.ok(fresh.cookieWrites.some((value) => value.startsWith("_ga=")));
+  assert.ok(fresh.cookieWrites.every((value) => !value.startsWith("unrelated=")));
+  fresh.actions[1].click();
+  assert.equal(fresh.scripts.length, 0);
+  assert.equal(JSON.parse(fresh.entries.get("analytics-consent")).choice, "rejected");
+  fresh.settings.click();
+  fresh.actions[0].click();
+  assert.equal(fresh.scripts.length, 1);
+  assert.equal(fresh.window["ga-disable-G-TEST"], false);
+  assert.equal(JSON.parse(fresh.entries.get("analytics-consent")).choice, "accepted");
+
+  const accepted = run({ choice: "accepted", expires: Date.now() + 100000 });
+  assert.equal(accepted.scripts.length, 1);
+  accepted.actions[1].click();
+  assert.equal(accepted.window["ga-disable-G-TEST"], true);
+  assert.equal(accepted.reloads(), 1);
+  assert.equal(JSON.parse(accepted.entries.get("analytics-consent")).choice, "rejected");
+
+  const rejected = run({ choice: "rejected", expires: Date.now() + 100000 });
+  assert.equal(rejected.banner.hidden, true);
+  assert.equal(rejected.scripts.length, 0);
+  const expired = run({ choice: "accepted", expires: Date.now() - 1 });
+  assert.equal(expired.banner.hidden, false);
+  assert.equal(expired.scripts.length, 0);
+});
+
+test("analytics does not start when consent cannot be saved", () => {
+  const state = run(null, { storageFails: true });
+  state.actions[0].click();
+  assert.equal(state.scripts.length, 0);
+  assert.equal(state.banner.hidden, false);
+  assert.equal(state.error.hidden, false);
+  assert.equal(state.errors.length, 1);
+});

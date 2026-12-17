@@ -102,9 +102,17 @@ content:
       - name: body_sk
         label: Obsah (SK)
         type: rich-text
+        options:
+          preserve:
+            - { start: '\[', end: '\]' }
+            - { start: '\(', end: '\)' }
       - name: body_en
         label: Obsah (EN)
         type: rich-text
+        options:
+          preserve:
+            - { start: '\[', end: '\]' }
+            - { start: '\(', end: '\)' }
 
   - name: meteor_station
     label: Rádiová meteorická stanica
@@ -163,6 +171,10 @@ content:
           - name: body
             label: Obsah
             type: rich-text
+            options:
+              preserve:
+                - { start: '\[', end: '\]' }
+                - { start: '\(', end: '\)' }
       - name: meteor_station_en
         label: Obsah (EN)
         type: file
@@ -172,3 +184,7 @@ content:
           - name: body
             label: Obsah
             type: rich-text
+            options:
+              preserve:
+                - { start: '\[', end: '\]' }
+                - { start: '\(', end: '\)' }

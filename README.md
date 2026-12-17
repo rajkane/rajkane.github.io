@@ -7,7 +7,7 @@ Statická dvojjazyčná stránka vytváraná pomocou Node.js.
 ```sh
 npm ci
 npm run build
-node --test tests/build.test.js tests/project-urls.test.js tests/csp.test.js
+node --test tests/*.test.js
 ```
 
 Výsledná stránka je v priečinku `public/`. GitHub Actions ju pri zmene vetvy
@@ -48,11 +48,19 @@ pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximál
 CSP povoľuje základné meranie Google Analytics bez povoľovania všetkých
 vložených skriptov. Reklamné požiadavky na DoubleClick zostávajú blokované.
 
-Vzorce možno v obsahu projektov zapisovať ako `$x^2$` v texte alebo
-`$$x^2$$` na samostatnom riadku. Vykresľujú sa počas buildu pomocou KaTeX,
-bez načítavania skriptov alebo fontov z externej služby. Články obsahujúce
-vzorce upravujte v Pages CMS v režime Source aj pri iných zmenách: vizuálny
-editor môže zápis vzorcov pri uložení zmeniť a pokaziť ich zobrazenie.
+Vzorce zapisuj ako `\(x^2\)` v texte alebo `\[x^2\]` samostatne.
+Pages CMS tieto značky chráni vo vizuálnom editore; samotné vzorce upravuj v
+režime Source. Starší zápis s `$` a `$$` build naďalej podporuje, ale CMS ho
+pri vizuálnych úpravách nemusí zachovať. Vzorce vykresľuje KaTeX počas buildu.
+
+Google Analytics sa načíta až po súhlase návštevníka; voľba sa uchováva
+180 dní v localStorage. Odmietnutie meranie zastaví, odstráni dostupné
+analytické cookies a výber možno zmeniť cez pätičku. Pred nasadením over
+znenie oznámenia a zásady ochrany súkromia podľa platných právnych požiadaviek.
+Stránky `/sk/ochrana-sukromia/` a `/en/privacy/` sú návrhy: pred publikovaním
+treba overiť a doplniť informácie o medzinárodných prenosoch a zárukách
+poskytovateľov. Pri zmene nastavení uchovávania Analytics uprav aj tieto stránky.
+Návrhy sú označené `noindex` a nie sú uvedené v sitemap.
 
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:

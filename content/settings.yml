@@ -14,7 +14,6 @@ i18n:
     nav_about: O mne
     nav_work: Práca
     nav_projects: Projekty
-    nav_personal: Mimo práce
     nav_contact: Kontakt
     about_h1: O mne
     about_p1: >-
@@ -40,11 +39,6 @@ i18n:
     filter_hw: Hardvér
     show_more: Zobraziť všetky
     show_less: Zbaliť
-    personal_h2: Mimo práce
-    personal_items:
-      - Juhoamerické akvárium bez zásahov (60 l).
-      - Elektronika a mikrokontroléry (ESP32, Arduino, Raspberry Pi).
-      - Linux a občasné hranie na PC.
     contact_h2: Kontakt
     c_email_lbl: E-mail
     c_obs_lbl: Hvezdáreň
@@ -60,7 +54,6 @@ i18n:
     nav_about: About
     nav_work: Work
     nav_projects: Projects
-    nav_personal: Outside work
     nav_contact: Contact
     about_h1: About
     about_p1: >-
@@ -87,11 +80,6 @@ i18n:
     filter_hw: Hardware
     show_more: Show all
     show_less: Collapse
-    personal_h2: Outside work
-    personal_items:
-      - Low-intervention 60 L South American aquarium.
-      - Electronics and microcontrollers (ESP32, Arduino, Raspberry Pi).
-      - Linux and occasional PC gaming.
     contact_h2: Contact
     c_email_lbl: Email
     c_obs_lbl: Observatory

@@ -22,7 +22,11 @@ test("home and project pages allow Google Analytics without inline scripts", (t)
   const result = spawnSync(process.execPath, ["scripts/build.js"], { cwd: dir, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   for (const lang of ["sk", "en"]) {
-    for (const page of [`${lang}/index.html`, `${lang}/${lang === "sk" ? "projekty" : "projects"}/meteor-station/index.html`]) {
+    for (const page of [
+      `${lang}/index.html`,
+      `${lang}/${lang === "sk" ? "projekty" : "projects"}/meteor-station/index.html`,
+      lang === "sk" ? "sk/ochrana-sukromia/index.html" : "en/privacy/index.html"
+    ]) {
       const html = fs.readFileSync(path.join(dir, "public", page), "utf8");
       const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([\s\S]*?)">/)?.[1];
       assert.ok(policy);
@@ -31,9 +35,27 @@ test("home and project pages allow Google Analytics without inline scripts", (t)
       assert.doesNotMatch(policy.match(/script-src [^;]+;/)[0], /'unsafe-inline'/);
       assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<script"));
       assert.doesNotMatch(html, /<script(?:\s[^>]*)?>\s*[^<\s]/);
+      assert.doesNotMatch(html, /<script[^>]+src="https:\/\/www\.googletagmanager\.com/);
       assert.ok(html.includes('src="/js/analytics.js" data-ga-id="'));
+      assert.ok(html.includes('data-cookie-choice="accepted"'));
+      assert.ok(html.includes('data-cookie-choice="rejected"'));
+      assert.ok(html.includes(`href="${lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/"}"`));
     }
   }
   const enHome = fs.readFileSync(path.join(dir, "public/en/index.html"), "utf8");
   assert.ok(enHome.includes('data-menu-close="Close &quot;menu&quot; &amp; exit"'));
+  const notFound = fs.readFileSync(path.join(dir, "public/404.html"), "utf8");
+  assert.match(notFound, /Lost in space/);
+  assert.ok(notFound.includes('href="/sk/"') && notFound.includes('href="/en/"'));
+  assert.doesNotMatch(notFound, /googletagmanager|analytics\.js/);
+  for (const page of ["sk/ochrana-sukromia/index.html", "en/privacy/index.html"]) {
+    const html = fs.readFileSync(path.join(dir, "public", page), "utf8");
+    assert.match(html, /mailto:/);
+    assert.match(html, /GitHub Pages/);
+    assert.match(html, /Google Analytics/);
+    assert.match(html, /14 (?:mesiacov|months)/);
+    assert.match(html, /data-cookie-settings/);
+    assert.match(html, /hreflang="sk" href="https:\/\/dtorac\.dev\/sk\/ochrana-sukromia\/"/);
+    assert.match(html, /hreflang="en" href="https:\/\/dtorac\.dev\/en\/privacy\/"/);
+  }
 });
