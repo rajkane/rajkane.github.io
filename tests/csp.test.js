@@ -44,6 +44,15 @@ test("home and project pages allow Google Analytics without inline scripts", (t)
   }
   const enHome = fs.readFileSync(path.join(dir, "public/en/index.html"), "utf8");
   assert.ok(enHome.includes('data-menu-close="Close &quot;menu&quot; &amp; exit"'));
+  for (const [lang, accept, reject, wording] of [
+    ["sk", "Prijať", "Odmietnuť", "So súhlasom používam"],
+    ["en", "Accept", "Reject", "With your consent, I use"]
+  ]) {
+    const html = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    assert.ok(html.includes(wording));
+    assert.ok(html.includes(`data-cookie-choice="accepted">${accept}</button>`));
+    assert.ok(html.includes(`data-cookie-choice="rejected">${reject}</button>`));
+  }
   const notFound = fs.readFileSync(path.join(dir, "public/404.html"), "utf8");
   assert.match(notFound, /Lost in space/);
   assert.ok(notFound.includes('href="/sk/"') && notFound.includes('href="/en/"'));
