@@ -55,12 +55,11 @@ pri vizuálnych úpravách nemusí zachovať. Vzorce vykresľuje KaTeX počas bu
 
 Google Analytics sa načíta až po súhlase návštevníka; voľba sa uchováva
 180 dní v localStorage. Odmietnutie meranie zastaví, odstráni dostupné
-analytické cookies a výber možno zmeniť cez pätičku. Pred nasadením over
-znenie oznámenia a zásady ochrany súkromia podľa platných právnych požiadaviek.
-Stránky `/sk/ochrana-sukromia/` a `/en/privacy/` sú návrhy: pred publikovaním
-treba overiť a doplniť informácie o medzinárodných prenosoch a zárukách
-poskytovateľov. Pri zmene nastavení uchovávania Analytics uprav aj tieto stránky.
-Návrhy sú označené `noindex` a nie sú uvedené v sitemap.
+analytické cookies a výber možno zmeniť cez pätičku. Znenie oznámenia a zásad
+ochrany súkromia treba právne overiť, vrátane informácií o hostingu a
+medzinárodných prenosoch. Pri zmene nastavení uchovávania Analytics uprav aj
+stránky `/sk/ochrana-sukromia/` a `/en/privacy/`. Tieto stránky sú označené
+`noindex` a nie sú uvedené v sitemap.
 
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:

@@ -54,6 +54,11 @@ test("home and project pages allow Google Analytics without inline scripts", (t)
     assert.match(html, /GitHub Pages/);
     assert.match(html, /Google Analytics/);
     assert.match(html, /14 (?:mesiacov|months)/);
+    assert.match(html, /https:\/\/business\.safety\.google\/adsdatatransfers\//);
+    assert.match(html, /https:\/\/docs\.github\.com\/en\/site-policy\/privacy-policies\/github-data-protection-agreement/);
+    assert.match(html, /(?:17\. decembra|17 December) 2026/);
+    assert.match(html, /https:\/\/developers\.google\.com\/analytics\/devguides\/collection\/ga4\/cookies/);
+    assert.doesNotMatch(html, /Návrh pred zverejnením|Draft before publication/);
     assert.match(html, /data-cookie-settings/);
     assert.match(html, /hreflang="sk" href="https:\/\/dtorac\.dev\/sk\/ochrana-sukromia\/"/);
     assert.match(html, /hreflang="en" href="https:\/\/dtorac\.dev\/en\/privacy\/"/);
