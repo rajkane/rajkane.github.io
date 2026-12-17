@@ -25,6 +25,8 @@ content:
       - name: default_lang
         label: Predvolený jazyk
         type: select
+        required: true
+        description: "Jazyk pri otvorení hlavnej adresy webu. Priame odkazy na SK a EN stránky zostávajú nezmenené."
         options:
           values:
             - sk

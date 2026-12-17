@@ -27,6 +27,10 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
     fs.cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
   }
   fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
+  const settingsPath = path.join(dir, "content/settings.yml");
+  const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
+  settings.default_lang = "en";
+  fs.writeFileSync(settingsPath, yaml.dump(settings));
   const projectsDir = path.join(dir, "content/projects");
   const projectFile = path.join(projectsDir, "localized-project.md");
   const writeProject = (file, meta) => fs.writeFileSync(file, `---\n${yaml.dump(meta)}---\n`);
@@ -63,6 +67,10 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
 
   const skUrl = "https://dtorac.dev/sk/projekty/novy-projekt/";
   const enUrl = "https://dtorac.dev/en/projects/new-project/";
+  const rootHtml = fs.readFileSync(path.join(dir, "public/index.html"), "utf8");
+  assert.match(rootHtml, /<html lang="en">/);
+  assert.match(rootHtml, /http-equiv="refresh" content="0; url=\/en\/"/);
+  assert.match(rootHtml, /rel="canonical" href="https:\/\/dtorac\.dev\/en\/"/);
   for (const [lang, projectPath, slug, canonical] of [
     ["sk", "projekty", "novy-projekt", skUrl],
     ["en", "projects", "new-project", enUrl]
@@ -73,7 +81,8 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
     assert.ok(html.includes(`<link rel="canonical" href="${canonical}">`));
     assert.ok(html.includes(`hreflang="sk" href="${skUrl}"`));
     assert.ok(html.includes(`hreflang="en" href="${enUrl}"`));
-    assert.ok(html.includes(`hreflang="x-default" href="${skUrl}"`));
+    assert.ok(html.includes(`hreflang="x-default" href="${enUrl}"`));
+    assert.ok(home.includes('hreflang="x-default" href="https://dtorac.dev/en/"'));
     assert.ok(html.includes(`href="${lang === "sk" ? enUrl : skUrl}"`));
     assert.ok(fs.existsSync(path.join(dir, "public", lang, projectPath, "existing-project/index.html")));
     assert.ok(fs.existsSync(path.join(dir, "public", lang, projectPath, lang === "sk" ? "partial-slug" : "another-project", "index.html")));
@@ -82,6 +91,27 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   const sitemap = fs.readFileSync(path.join(dir, "public/sitemap.xml"), "utf8");
   assert.ok(sitemap.includes(`<loc>${skUrl}</loc>`) && sitemap.includes(`<loc>${enUrl}</loc>`));
   assert.ok(!sitemap.includes("/projects/localized-project/"));
+
+  settings.default_lang = "sk";
+  fs.writeFileSync(settingsPath, yaml.dump(settings));
+  const slovakResult = build();
+  assert.equal(slovakResult.status, 0, slovakResult.stderr);
+  const slovakRoot = fs.readFileSync(path.join(dir, "public/index.html"), "utf8");
+  assert.match(slovakRoot, /<html lang="sk">/);
+  assert.match(slovakRoot, /http-equiv="refresh" content="0; url=\/sk\/"/);
+  assert.match(slovakRoot, /rel="canonical" href="https:\/\/dtorac\.dev\/sk\/"/);
+  const slovakHome = fs.readFileSync(path.join(dir, "public/en/index.html"), "utf8");
+  const slovakProject = fs.readFileSync(path.join(dir, "public/en/projects/new-project/index.html"), "utf8");
+  assert.ok(slovakHome.includes('hreflang="x-default" href="https://dtorac.dev/sk/"'));
+  assert.ok(slovakProject.includes(`hreflang="x-default" href="${skUrl}"`));
+
+  settings.default_lang = "de";
+  fs.writeFileSync(settingsPath, yaml.dump(settings));
+  const invalidLanguage = build();
+  assert.notEqual(invalidLanguage.status, 0);
+  assert.match(invalidLanguage.stderr, /Invalid default_lang/);
+  settings.default_lang = "en";
+  fs.writeFileSync(settingsPath, yaml.dump(settings));
 
   const duplicate = path.join(projectsDir, "duplicate.md");
   writeProject(duplicate, { title_sk: "Iný", title_en: "Other", slug_en: "new-project" });

@@ -344,6 +344,9 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
 async function build() {
   const settingsPath = path.join(CONTENT_DIR, "settings.yml");
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
+  if (!["sk", "en"].includes(settings.default_lang)) {
+    throw new Error('Invalid default_lang in content/settings.yml: expected "sk" or "en"');
+  }
   const homeTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "home.html"), "utf8");
   const projectTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "project.html"), "utf8");
 
@@ -398,6 +401,7 @@ async function build() {
       canonical_url: canonicalUrl,
       alt_sk_url: altSkUrl,
       alt_en_url: altEnUrl,
+      default_url: `${settings.domain}/${settings.default_lang}/`,
       other_url: otherUrl,
       contact: settings.contact,
       i18n,
@@ -437,6 +441,7 @@ async function build() {
         canonical_url: pCanonical,
         alt_sk_url: pAltSk,
         alt_en_url: pAltEn,
+        default_url: `${settings.domain}${projectPath(p, settings.default_lang)}`,
         project_title: p.title[lang],
         project_summary: p.summary[lang],
         og_image: ogImage,
@@ -453,11 +458,11 @@ async function build() {
   }
 
   const rootRedirect = `<!DOCTYPE html>
-<html lang="sk">
+<html lang="${settings.default_lang}">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="0; url=/sk/">
-  <link rel="canonical" href="${settings.domain}/sk/">
+  <meta http-equiv="refresh" content="0; url=/${settings.default_lang}/">
+  <link rel="canonical" href="${settings.domain}/${settings.default_lang}/">
   <title>${escapeHtml(settings.site_name)}</title>
 </head>
 <body>

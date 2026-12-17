@@ -17,6 +17,8 @@ Výsledná stránka je v priečinku `public/`. GitHub Actions ju pri zmene vetvy
 
 Konfigurácia CMS je v `.pages.yml`. Nastavenia stránky a preklady sú v
 `content/settings.yml`. Pri ich úprave cez CMS sa ostatné položky zachovajú.
+Nastavenie **Predvolený jazyk** určuje presmerovanie hlavnej adresy webu
+(`dtorac.dev/`) na `/sk/` alebo `/en/`. Priame jazykové odkazy sa nemenia.
 
 Nové projekty sa v CMS vytvárajú ako Markdown súbory v `content/projects/`;
 obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Existujúcu meteorickú
