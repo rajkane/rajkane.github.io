@@ -20,7 +20,8 @@ Build minifikuje CSS a JavaScript v `public/`; zdrojové súbory ostávajú
 Konfigurácia CMS je v `.pages.yml`. Nastavenia stránky a preklady sú v
 `content/settings.yml`. Pri ich úprave cez CMS sa ostatné položky zachovajú.
 Texty sekcií O mne, Práca a Kontakt možno upravovať samostatne pre slovenčinu
-a angličtinu; kontaktný e-mail a odkazy sú v tej istej položke Nastavenia webu.
+a angličtinu; v každom jazyku možno upraviť aj titulok stránky (title tag) a
+meta description. Kontaktný e-mail a odkazy sú v tej istej položke Nastavenia webu.
 Nastavenie **Predvolený jazyk** určuje presmerovanie hlavnej adresy webu
 (`dtorac.dev/`) na `/sk/` alebo `/en/`. Priame jazykové odkazy sa nemenia.
 Voliteľné pole **Favicon** umožňuje vybrať ikonu z knižnice médií; prázdne

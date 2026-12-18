@@ -26,6 +26,7 @@ test("CMS projects and uploaded images are published in both languages", async (
   const settingsFields = settingsConfig.fields;
   const i18n = settingsFields.find((field) => field.name === "i18n");
   const editableTextFields = [
+    "page_title", "page_description",
     "nav_about", "about_h1", "about_p1", "nav_work", "work_h2", "work_p1",
     "work_p2", "nav_contact", "contact_h2", "c_email_lbl", "c_obs_lbl"
   ];
@@ -43,6 +44,8 @@ test("CMS projects and uploaded images are published in both languages", async (
   for (const language of ["sk", "en"]) {
     const languageFields = i18n.fields.find((field) => field.name === language);
     assert.deepEqual(languageFields.fields.map((field) => field.name), editableTextFields);
+    assert.equal(languageFields.fields.find((field) => field.name === "page_title")?.type, "string");
+    assert.equal(languageFields.fields.find((field) => field.name === "page_description")?.type, "text");
   }
   assert.deepEqual(settingsFields.find((field) => field.name === "contact").fields.map((field) => field.name), [
     "email", "github", "observatory"

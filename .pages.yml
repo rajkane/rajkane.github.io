@@ -30,6 +30,12 @@ content:
             label: Slovenčina
             type: object
             fields:
+              - name: page_title
+                label: Title tag
+                type: string
+              - name: page_description
+                label: Meta description
+                type: text
               - name: nav_about
                 label: Položka menu „O mne“
                 type: string
@@ -67,6 +73,12 @@ content:
             label: English
             type: object
             fields:
+              - name: page_title
+                label: Title tag
+                type: string
+              - name: page_description
+                label: Meta description
+                type: text
               - name: nav_about
                 label: Menu item “About”
                 type: string
