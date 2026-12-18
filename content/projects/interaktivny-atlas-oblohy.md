@@ -2,6 +2,8 @@
 title_sk: Interaktívny atlas oblohy
 title_en: Interactive Sky Atlas
 preview_image: /images/interactive_sky_atlas.png
+preview_alt_sk: Interaktívny atlas oblohy s mapou hviezd a astronomickými údajmi
+preview_alt_en: Interactive sky atlas showing a star map and astronomy data
 summary_sk: >-
   Interaktívny atlas oblohy je webová aplikácia vyvinutá v rámci môjho
   zamestnania vo Hvezdárni a planetáriu M. R. Štefánika v Hlohovci a nasadená

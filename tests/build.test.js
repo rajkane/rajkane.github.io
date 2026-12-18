@@ -10,6 +10,7 @@ import sharp from "sharp";
 const root = process.cwd();
 
 test("CMS projects and uploaded images are published in both languages", async (t) => {
+  const siteSettings = yaml.load(fs.readFileSync(path.join(root, "content/settings.yml"), "utf8"));
   const projectPath = path.join(root, "content/projects/meteor-station.md");
   const projectMarkdown = fs.readFileSync(projectPath, "utf8");
   const projectFrontmatter = /^---\n([\s\S]*?)\n---/.exec(projectMarkdown);
@@ -37,9 +38,11 @@ test("CMS projects and uploaded images are published in both languages", async (
   assert.equal(projects.subfolders, false);
   assert.equal(projects.filename, "{slug}.md");
   assert.equal(projects.fields.find((field) => field.name === "preview_image")?.type, "image");
-  assert.deepEqual(projects.fields.slice(0, 5).map((field) => field.name), [
-    "title_sk", "slug_sk", "title_en", "slug_en", "preview_image"
+  assert.deepEqual(projects.fields.slice(0, 7).map((field) => field.name), [
+    "title_sk", "slug_sk", "title_en", "slug_en", "preview_image", "preview_alt_sk", "preview_alt_en"
   ]);
+  assert.ok(projects.fields.filter((field) => ["preview_alt_sk", "preview_alt_en"].includes(field.name))
+    .every((field) => field.type === "string"));
   assert.equal(config.content.some((item) => item.name === "meteor_station"), false);
   for (const language of ["sk", "en"]) {
     const languageFields = i18n.fields.find((field) => field.name === language);
@@ -81,6 +84,20 @@ test("CMS projects and uploaded images are published in both languages", async (
   }
   for (const [lang, projectPath] of [["sk", "projekty"], ["en", "projects"]]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    const jsonLdMatch = home.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
+    assert.ok(jsonLdMatch, `${lang} home page should include JSON-LD`);
+    const structuredData = JSON.parse(jsonLdMatch[1]);
+    assert.equal(structuredData["@context"], "https://schema.org");
+    assert.deepEqual(structuredData["@graph"].map((item) => item["@type"]), ["Person", "WebSite"]);
+    assert.equal(structuredData["@graph"][0]["@id"], `${siteSettings.domain}/#person`);
+    assert.equal(structuredData["@graph"][1].name, siteSettings.site_name);
+    assert.deepEqual(structuredData["@graph"][1].inLanguage, ["en", "sk"]);
+    const previewAlt = lang === "sk"
+      ? "Dashboard meteorickej stanice s počtom meteorov, grafmi a spektrogramom"
+      : "Meteor station dashboard with meteor counts, charts, and a meteor-shower spectrogram";
+    const atlasAlt = lang === "sk"
+      ? "Interaktívny atlas oblohy s mapou hviezd a astronomickými údajmi"
+      : "Interactive sky atlas showing a star map and astronomy data";
     const about = home.match(/<section id="o-mne"[\s\S]*?<\/section>/)?.[0];
     const contact = home.match(/<section id="kontakt"[\s\S]*?<\/section>/)?.[0];
     assert.ok(about && contact);
@@ -88,6 +105,9 @@ test("CMS projects and uploaded images are published in both languages", async (
     assert.doesNotMatch(home, /mimo-prace|Outside work|Mimo práce/);
     assert.doesNotMatch(contact, /Hlohovec, (?:Slovensko|Slovakia)/);
     assert.match(contact, /mailto:/);
+    assert.ok(home.includes(`alt="${previewAlt}"`));
+    assert.ok(home.includes(`alt="${atlasAlt}"`));
+    assert.doesNotMatch(home, /<img\b[^>]*\balt=""/);
 
     const html = fs.readFileSync(
       path.join(dir, "public", lang, projectPath, "meteor-station/index.html"),
@@ -175,6 +195,7 @@ test("CMS projects and uploaded images are published in both languages", async (
     ["en", "projects", "Updated title", "English content", "English text"]
   ]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    assert.ok(home.includes(lang === "sk" ? 'alt="Nový projekt"' : 'alt="New project"'));
     assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?<picture class="project-preview"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+-600\.webp 600w, \/images\/_optimized\/[a-f0-9]+\.webp 1200w" sizes="[^"]+"><img src="\/images\/_optimized\/[a-f0-9]+-600\.jpg" srcset="\/images\/_optimized\/[a-f0-9]+-600\.jpg 600w, \/images\/_optimized\/[a-f0-9]+\.jpg 1200w" sizes="[^"]+"/);
     assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?class="project-meta"[\s\S]*?class="project-preview"[\s\S]*?class="project-body"/);
     assert.match(home, /project-title">Upravený názov|project-title">Updated title/);

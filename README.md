@@ -26,11 +26,15 @@ Nastavenie **Predvolený jazyk** určuje presmerovanie hlavnej adresy webu
 (`dtorac.dev/`) na `/sk/` alebo `/en/`. Priame jazykové odkazy sa nemenia.
 Voliteľné pole **Favicon** umožňuje vybrať ikonu z knižnice médií; prázdne
 pole favicon vypne.
+Úvodné stránky obsahujú aj štruktúrované dáta Schema.org pre osobu a web vo
+formáte JSON-LD.
 
 Nové projekty sa v CMS vytvárajú ako Markdown súbory v `content/projects/`;
 obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Aj meteorická stanica
 je teraz v rovnakej kolekcii ako jeden súbor
 `content/projects/meteor-station.md`.
+Pri náhľadovom obrázku možno zadať alternatívny text v slovenčine aj angličtine;
+ak sa nevyplní, použije sa názov projektu v danom jazyku.
 
 Pri novom projekte možno v CMS ručne vyplniť voliteľné polia URL projektu
 (SK) a URL projektu (EN), napríklad `novy-projekt` a `new-project`. Používaj

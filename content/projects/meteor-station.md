@@ -4,6 +4,8 @@ slug_sk: meteor-station
 title_en: GRAVES – Meteor Echo Detector
 slug_en: meteor-station
 preview_image: /images/meteor_radar_dashboard.png
+preview_alt_sk: Dashboard meteorickej stanice s počtom meteorov, grafmi a spektrogramom
+preview_alt_en: Meteor station dashboard with meteor counts, charts, and a meteor-shower spectrogram
 summary_sk: >-
   Nepretržitý 24/7 monitoring odrazov rádiových vĺn od ionizovaných stôp
   meteorov z francúzskeho radaru GRAVES v Hlohovci pomocou Yagi antény,

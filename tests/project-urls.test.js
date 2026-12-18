@@ -36,6 +36,7 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   const settingsPath = path.join(dir, "content/settings.yml");
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
   settings.default_lang = "en";
+  settings.favicon = "";
   fs.writeFileSync(settingsPath, yaml.dump(settings));
   const projectsDir = path.join(dir, "content/projects");
   const projectFile = path.join(projectsDir, "localized-project.md");

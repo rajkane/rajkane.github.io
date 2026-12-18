@@ -179,6 +179,14 @@ content:
       - name: preview_image
         label: Náhľadový obrázok
         type: image
+      - name: preview_alt_sk
+        label: Alternatívny text náhľadu (SK)
+        type: string
+        description: "Stručne opíš, čo je na obrázku. Ak pole necháš prázdne, použije sa názov projektu."
+      - name: preview_alt_en
+        label: Alternatívny text náhľadu (EN)
+        type: string
+        description: "Briefly describe the image. If left blank, the project title will be used."
       - name: summary_sk
         label: Zhrnutie (SK)
         type: text

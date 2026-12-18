@@ -36,6 +36,53 @@ function renderFaviconLink(faviconPath) {
   return `<link rel="icon" href="${escapeHtml(faviconPath)}">`;
 }
 
+function renderStructuredData(settings) {
+  const siteUrl = `${settings.domain.replace(/\/+$/, "")}/`;
+  const personId = `${siteUrl}#person`;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": personId,
+        name: "Daniel Toráč",
+        url: siteUrl,
+        jobTitle: "Software Developer & Astronomy Educator",
+        worksFor: {
+          "@type": "Organization",
+          name: "Hvezdáreň a planetárium M. R. Štefánika v Hlohovci"
+        },
+        knowsAbout: [
+          "Astronomy",
+          "Astronomy Education",
+          "Observational Astronomy",
+          "Python",
+          "C++",
+          "Qt",
+          "Software Development",
+          "Image Processing",
+          "Computer Vision",
+          "Embedded Systems",
+          "Hardware Development",
+          "Telescope Control Systems",
+          "Meteor Detection",
+          "Astronomical Instrumentation"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}#website`,
+        url: siteUrl,
+        name: settings.site_name,
+        inLanguage: ["en", "sk"],
+        author: { "@id": personId }
+      }
+    ]
+  };
+  const json = JSON.stringify(structuredData, null, 2).replace(/</g, "\\u003c");
+  return `<script type="application/ld+json">\n${json}\n</script>`;
+}
+
 function encodeHtmlEntities(str = "") {
   return Array.from(String(str), (char) => `&#${char.codePointAt(0)};`).join("");
 }
@@ -323,6 +370,10 @@ function loadProjects(highlighter, imageVariants) {
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
         previewImage: meta.preview_image || "",
+        previewAlt: {
+          sk: meta.preview_alt_sk || meta.title_sk || slug,
+          en: meta.preview_alt_en || meta.title_en || slug
+        },
         title: {
           sk: meta.title_sk || slug,
           en: meta.title_en || slug
@@ -352,6 +403,10 @@ function loadProjects(highlighter, imageVariants) {
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
         previewImage: meta.preview_image || "",
+        previewAlt: {
+          sk: meta.preview_alt_sk || meta.title_sk || slug,
+          en: meta.preview_alt_en || meta.title_en || slug
+        },
         title: {
           sk: meta.title_sk || slug,
           en: meta.title_en || slug
@@ -390,6 +445,7 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
       const collapsedClass = !p.featured && idx >= 4 ? " is-collapsed" : "";
       const detailHref = projectPath(p, lang);
       const previewVariants = getUploadedImageVariants(p.previewImage, imageVariants);
+      const previewAlt = escapeHtml(p.previewAlt[lang]);
       const previewSizes = "(max-width: 768px) calc(100vw - 5rem), 15rem";
       const previewWebpSrcset = previewVariants
         ? [
@@ -405,8 +461,8 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
         : "";
       const previewImageHtml = p.previewImage
         ? previewVariants
-          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewWebpSrcset}" sizes="${previewSizes}"><img src="${previewVariants.smallJpeg || previewVariants.jpeg}" srcset="${previewJpegSrcset}" sizes="${previewSizes}" alt="" width="${previewVariants.width}" height="${previewVariants.height}" loading="lazy" decoding="async"></picture>`
-          : `<img class="project-preview" src="${escapeHtml(p.previewImage)}" alt="" loading="lazy" decoding="async">`
+          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewWebpSrcset}" sizes="${previewSizes}"><img src="${previewVariants.smallJpeg || previewVariants.jpeg}" srcset="${previewJpegSrcset}" sizes="${previewSizes}" alt="${previewAlt}" width="${previewVariants.width}" height="${previewVariants.height}" loading="lazy" decoding="async"></picture>`
+          : `<img class="project-preview" src="${escapeHtml(p.previewImage)}" alt="${previewAlt}" loading="lazy" decoding="async">`
         : "";
 
       const extLinkHtml = p.externalUrl
@@ -438,6 +494,7 @@ async function build() {
     throw new Error('Invalid default_lang in content/settings.yml: expected "sk" or "en"');
   }
   const faviconLink = renderFaviconLink(settings.favicon);
+  const structuredData = renderStructuredData(settings);
   const homeTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "home.html"), "utf8");
   const projectTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "project.html"), "utf8");
   const consentTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "cookie-consent.html"), "utf8");
@@ -491,6 +548,7 @@ async function build() {
       lang,
       site_name: settings.site_name,
       domain: settings.domain,
+      structured_data: structuredData,
       favicon_link: faviconLink,
       cookie_consent: cookieConsent,
       cookie_settings_label: cookieSettingsLabel,

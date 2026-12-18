@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import * as yaml from "js-yaml";
 
-test("home and project pages allow Google Analytics without inline scripts", (t) => {
+test("home and project pages allow Google Analytics without inline executable scripts", (t) => {
   const root = process.cwd();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-csp-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -34,7 +34,8 @@ test("home and project pages allow Google Analytics without inline scripts", (t)
       assert.match(policy, /connect-src 'self' https:\/\/www\.googletagmanager\.com https:\/\/\*\.google-analytics\.com https:\/\/\*\.google\.com;/);
       assert.doesNotMatch(policy.match(/script-src [^;]+;/)[0], /'unsafe-inline'/);
       assert.ok(html.indexOf("Content-Security-Policy") < html.indexOf("<script"));
-      assert.doesNotMatch(html, /<script(?:\s[^>]*)?>\s*[^<\s]/);
+      const executableScripts = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, "");
+      assert.doesNotMatch(executableScripts, /<script(?:\s[^>]*)?>\s*[^<\s]/);
       assert.doesNotMatch(html, /<script[^>]+src="https:\/\/www\.googletagmanager\.com/);
       assert.ok(html.includes('src="/js/analytics.js" data-ga-id="'));
       assert.ok(html.includes('data-cookie-choice="accepted"'));
