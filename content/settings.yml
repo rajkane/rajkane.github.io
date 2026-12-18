@@ -2,10 +2,6 @@ site_name: Daniel Toráč
 domain: https://dtorac.dev
 i18n:
   sk:
-    page_title: Daniel Toráč
-    page_description: >-
-      Osobná stránka Daniela Toráča. Projekty v astronómii, Python, C++,
-      embedded systémy a robotike.
     nav_aria_label: Navigácia
     menu_open: Otvoriť menu
     menu_close: Zavrieť menu
@@ -22,6 +18,10 @@ i18n:
     show_more: Zobraziť všetky
     show_less: Zbaliť
     footer_copyright: © 2026 Daniel Toráč. All rights reserved.
+    page_title: Daniel Toráč | Programovanie a astronomické projekty
+    page_description: >-
+      Osobné portfólio Daniela Toráča. Programovanie v Python a C++, vývoj
+      aplikácií, spracovanie obrazu, hardvér a astronomické projekty.
     nav_about: O mne
     about_h1: O mne
     about_p1: >-
@@ -46,10 +46,6 @@ i18n:
     c_email_lbl: E-mail
     c_obs_lbl: Hvezdáreň
   en:
-    page_title: Daniel Toráč
-    page_description: >-
-      Personal website of Daniel Toráč. Projects in astronomy, Python, C++,
-      embedded systems, and robotics.
     nav_aria_label: Navigation
     menu_open: Open menu
     menu_close: Close menu
@@ -66,6 +62,11 @@ i18n:
     show_more: Show all
     show_less: Collapse
     footer_copyright: © 2026 Daniel Toráč. All rights reserved.
+    page_title: Daniel Toráč | Software Developer & Astronomy Projects
+    page_description: >-
+      Personal portfolio of Daniel Toráč, featuring software development,
+      astronomy projects, Python, C++, Qt, image processing and embedded
+      systems.
     nav_about: About
     about_h1: About
     about_p1: >-
