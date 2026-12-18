@@ -8,6 +8,7 @@ import markedKatex from "marked-katex-extension";
 import katex from "katex";
 import sharp from "sharp";
 import { createHighlighter } from "shiki";
+import { transform } from "esbuild";
 
 const ROOT = process.cwd();
 const CONTENT_DIR = path.join(ROOT, "content");
@@ -73,6 +74,27 @@ function copyDirRecursive(src, dest) {
   }
 }
 
+async function copyMinifiedAssets(src, dest) {
+  if (!fs.existsSync(src)) return;
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      await copyMinifiedAssets(srcPath, destPath);
+    } else if (/\.(?:css|js)$/i.test(entry.name)) {
+      const loader = path.extname(entry.name).toLowerCase().slice(1);
+      const { code } = await transform(fs.readFileSync(srcPath, "utf8"), {
+        loader,
+        minify: true
+      });
+      writeFileEnsured(destPath, code);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
 function getUploadedImageVariants(src, imageVariants) {
   try {
     const pathname = decodeURIComponent(new URL(src, "https://local.invalid").pathname);
@@ -124,10 +146,33 @@ async function optimizeUploadedImages() {
         resized.clone().webp({ quality: 80, effort: 5 }).toFile(webpPath),
         resized.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(jpegPath)
       ]);
+      let smallVariants;
+      if (jpeg.width > 600) {
+        const smallWebpPath = path.join(outputDir, `${imageHash}-600.webp`);
+        const smallJpegPath = path.join(outputDir, `${imageHash}-600.jpg`);
+        const small = sharp(sourcePath)
+          .rotate()
+          .resize({ width: 600, height: 800, fit: "inside", withoutEnlargement: true });
+        const [smallWebp, smallJpeg] = await Promise.all([
+          small.clone().webp({ quality: 80, effort: 5 }).toFile(smallWebpPath),
+          small.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toFile(smallJpegPath)
+        ]);
+        smallVariants = {
+          webp: `/images/_optimized/${imageHash}-600.webp`,
+          jpeg: `/images/_optimized/${imageHash}-600.jpg`,
+          width: smallJpeg.width
+        };
+        if (smallWebp.width !== smallJpeg.width) {
+          throw new Error(`Image variant dimensions do not match for "${sourcePath}"`);
+        }
+      }
 
       imageVariants.set(`/images/${relativePath}`, {
         webp: `/images/_optimized/${imageHash}.webp`,
         jpeg: `/images/_optimized/${imageHash}.jpg`,
+        smallWebp: smallVariants?.webp,
+        smallJpeg: smallVariants?.jpeg,
+        smallWidth: smallVariants?.width,
         width: jpeg.width,
         height: jpeg.height
       });
@@ -337,9 +382,22 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
       const collapsedClass = !p.featured && idx >= 4 ? " is-collapsed" : "";
       const detailHref = projectPath(p, lang);
       const previewVariants = getUploadedImageVariants(p.previewImage, imageVariants);
+      const previewSizes = "(max-width: 768px) calc(100vw - 5rem), 15rem";
+      const previewWebpSrcset = previewVariants
+        ? [
+            previewVariants.smallWidth && `${previewVariants.smallWebp} ${previewVariants.smallWidth}w`,
+            `${previewVariants.webp} ${previewVariants.width}w`
+          ].filter(Boolean).join(", ")
+        : "";
+      const previewJpegSrcset = previewVariants
+        ? [
+            previewVariants.smallWidth && `${previewVariants.smallJpeg} ${previewVariants.smallWidth}w`,
+            `${previewVariants.jpeg} ${previewVariants.width}w`
+          ].filter(Boolean).join(", ")
+        : "";
       const previewImageHtml = p.previewImage
         ? previewVariants
-          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewVariants.webp}"><img src="${previewVariants.jpeg}" alt="" width="${previewVariants.width}" height="${previewVariants.height}" loading="lazy" decoding="async"></picture>`
+          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewWebpSrcset}" sizes="${previewSizes}"><img src="${previewVariants.smallJpeg || previewVariants.jpeg}" srcset="${previewJpegSrcset}" sizes="${previewSizes}" alt="" width="${previewVariants.width}" height="${previewVariants.height}" loading="lazy" decoding="async"></picture>`
           : `<img class="project-preview" src="${escapeHtml(p.previewImage)}" alt="" loading="lazy" decoding="async">`
         : "";
 
@@ -384,10 +442,10 @@ async function build() {
   fs.rmSync(PUBLIC_DIR, { recursive: true, force: true });
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
-  copyDirRecursive(CSS_DIR, path.join(PUBLIC_DIR, "css"));
+  await copyMinifiedAssets(CSS_DIR, path.join(PUBLIC_DIR, "css"));
   fs.copyFileSync(path.join(KATEX_DIR, "katex.min.css"), path.join(PUBLIC_DIR, "css", "katex.min.css"));
   fs.cpSync(path.join(KATEX_DIR, "fonts"), path.join(PUBLIC_DIR, "css", "fonts"), { recursive: true });
-  copyDirRecursive(JS_DIR, path.join(PUBLIC_DIR, "js"));
+  await copyMinifiedAssets(JS_DIR, path.join(PUBLIC_DIR, "js"));
   copyDirRecursive(UPLOADS_DIR, path.join(PUBLIC_DIR, "images"));
   const imageVariants = await optimizeUploadedImages();
 

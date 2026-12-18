@@ -12,6 +12,8 @@ node --test tests/*.test.js
 
 Výsledná stránka je v priečinku `public/`. GitHub Actions ju pri zmene vetvy
 `main` alebo `site-v2` zostaví a nasadí na GitHub Pages.
+Build minifikuje CSS a JavaScript v `public/`; zdrojové súbory ostávajú
+čitateľné.
 
 ## Obsah a Pages CMS
 
@@ -43,7 +45,8 @@ obrázky odložene. Obrázky sa vycentrujú a zmenšia podľa šírky obsahu bez
 zmeny pomeru strán. Build vytvára optimalizované WebP verzie pre web a JPEG
 verzie pre sociálne náhľady z JPG, PNG a WebP obrázkov v `content/uploads/`;
 pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximálnu
-šírku 1200 px; pomer strán sa zachová a menšie obrázky sa nezväčšujú.
+šírku 1200 px; náhľady projektov majú navyše 600 px variant a používajú
+responzívne zdroje. Pomer strán sa zachová a menšie obrázky sa nezväčšujú.
 
 CSP povoľuje základné meranie Google Analytics bez povoľovania všetkých
 vložených skriptov. Reklamné požiadavky na DoubleClick zostávajú blokované.

@@ -59,6 +59,17 @@ test("CMS projects and uploaded images are published in both languages", async (
     encoding: "utf8"
   });
   assert.equal(actualContentBuild.status, 0, actualContentBuild.stderr);
+  for (const asset of ["css/styles.css", "js/analytics.js", "js/app.js", "js/translations.js"]) {
+    const source = fs.readFileSync(path.join(root, asset));
+    const output = fs.readFileSync(path.join(dir, "public", asset));
+    assert.ok(output.length < source.length, `${asset} should be minified`);
+    if (asset.endsWith(".js")) {
+      const syntaxCheck = spawnSync(process.execPath, ["--check", path.join(dir, "public", asset)], {
+        encoding: "utf8"
+      });
+      assert.equal(syntaxCheck.status, 0, syntaxCheck.stderr);
+    }
+  }
   for (const [lang, projectPath] of [["sk", "projekty"], ["en", "projects"]]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
     const about = home.match(/<section id="o-mne"[\s\S]*?<\/section>/)?.[0];
@@ -152,18 +163,23 @@ test("CMS projects and uploaded images are published in both languages", async (
     ["en", "projects", "Updated title", "English content", "English text"]
   ]) {
     const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
-    assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?<picture class="project-preview"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img src="\/images\/_optimized\/[a-f0-9]+\.jpg"/);
+    assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?<picture class="project-preview"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+-600\.webp 600w, \/images\/_optimized\/[a-f0-9]+\.webp 1200w" sizes="[^"]+"><img src="\/images\/_optimized\/[a-f0-9]+-600\.jpg" srcset="\/images\/_optimized\/[a-f0-9]+-600\.jpg 600w, \/images\/_optimized\/[a-f0-9]+\.jpg 1200w" sizes="[^"]+"/);
     assert.match(home, /<li class="project-row[^"]* has-preview"[^>]*>[\s\S]*?class="project-meta"[\s\S]*?class="project-preview"[\s\S]*?class="project-body"/);
     assert.match(home, /project-title">Upravený názov|project-title">Updated title/);
     assert.equal((home.match(/<picture class="project-preview">/g) || []).length, 2);
-    const previewImage = home.match(/<picture class="project-preview"><source type="image\/webp" srcset="([^"]+)"><img src="([^"]+)"/);
+    const previewImage = home.match(/<picture class="project-preview"><source type="image\/webp" srcset="([^"]+)" sizes="[^"]+"><img src="([^"]+)" srcset="([^"]+)"/);
     assert.ok(previewImage);
-    for (const imagePath of [previewImage[1], previewImage[2]]) {
+    for (const [, imagePath] of [
+      ...previewImage[1].matchAll(/(\/images\/_optimized\/[a-f0-9]+(?:-600)?\.webp)/g),
+      ...previewImage[2].matchAll(/(\/images\/_optimized\/[a-f0-9]+(?:-600)?\.jpg)/g),
+      ...previewImage[3].matchAll(/(\/images\/_optimized\/[a-f0-9]+(?:-600)?\.jpg)/g)
+    ]) {
       assert.ok(fs.existsSync(path.join(dir, "public", imagePath)));
     }
     const previewMetadata = await sharp(path.join(dir, "public", previewImage[2])).metadata();
-    assert.equal(previewMetadata.width, 1200);
-    assert.equal(previewMetadata.height, 600);
+    assert.equal(previewMetadata.width, 600);
+    assert.equal(previewMetadata.height, 300);
+    assert.match(home, /<head>[\s\S]*<script src="\/js\/app\.js"[\s\S]*?defer><\/script>[\s\S]*<\/head>/);
     const emailLink = home.match(/<div id="emailContact"[^>]*><a href="mailto:([^"]*)">([^<]*)<\/a>/);
     assert.ok(emailLink);
     assert.ok(!home.includes(settings.contact.email));

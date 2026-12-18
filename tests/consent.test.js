@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { test } from "node:test";
+import { transform } from "esbuild";
 
-const source = fs.readFileSync("js/analytics.js", "utf8");
+const { code: source } = await transform(fs.readFileSync("js/analytics.js", "utf8"), {
+  loader: "js",
+  minify: true
+});
 
 function run(saved, { storageFails = false } = {}) {
   const entries = new Map(saved ? [["analytics-consent", JSON.stringify(saved)]] : []);

@@ -28,6 +28,13 @@
     <meta name="twitter:title" content="{{i18n.page_title}}">
     <meta name="twitter:description" content="{{i18n.page_description}}">
     <link rel="stylesheet" href="/css/styles.css">
+    <script src="/js/app.js"
+        data-menu-open="{{i18n_attrs.menu_open}}"
+        data-menu-close="{{i18n_attrs.menu_close}}"
+        data-show-more="{{i18n_attrs.show_more}}"
+        data-show-less="{{i18n_attrs.show_less}}"
+        data-status-template="{{i18n_attrs.projects_shown_status}}"
+        defer></script>
 </head>
 <body>
     <header>
@@ -108,11 +115,5 @@
     </footer>
 
     {{cookie_consent}}
-    <script src="/js/app.js"
-        data-menu-open="{{i18n_attrs.menu_open}}"
-        data-menu-close="{{i18n_attrs.menu_close}}"
-        data-show-more="{{i18n_attrs.show_more}}"
-        data-show-less="{{i18n_attrs.show_less}}"
-        data-status-template="{{i18n_attrs.projects_shown_status}}"></script>
 </body>
 </html>
