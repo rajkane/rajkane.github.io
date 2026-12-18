@@ -25,9 +25,11 @@ i18n:
     nav_about: O mne
     about_h1: O mne
     about_p1: >-
-      Teší ma programovanie – hlavne Python a C++. Rád spájam softvér a
-      hardware: od GUI aplikácií (PyQt, Qt6) cez spracovanie obrázkov (OpenCV,
-      R-CNN) až po embedded systémy (Arduino, ESP32, Raspberry Pi).
+      Baví ma programovanie, predovšetkým v jazykoch Python a C++. Zameriavam sa
+      na vývoj riešení, ktoré prepájajú softvér s hardvérom – od desktopových
+      aplikácií a spracovania obrazu až po vstavané systémy a integráciu
+      hardvéru. Pracujem s technológiami ako Qt, OpenCV, Arduino, ESP32 a
+      Raspberry Pi.
     nav_work: Práca
     work_h2: Práca
     work_p1: >-
@@ -65,9 +67,11 @@ i18n:
     nav_about: About
     about_h1: About
     about_p1: >-
-      I enjoy programming – mainly Python and C++. I love combining software and
-      hardware: from GUI apps (PyQt, Qt6) through image processing (OpenCV,
-      R-CNN) to embedded systems (Arduino, ESP32, Raspberry Pi).
+      I am passionate about programming, primarily in Python and C++. I enjoy
+      developing software that bridges the gap between software and hardware –
+      from desktop applications and image processing to embedded systems and
+      hardware integration. I work with technologies such as Qt, OpenCV,
+      Arduino, ESP32 and Raspberry Pi.
     nav_work: Work
     work_h2: Work
     work_p1: >-
