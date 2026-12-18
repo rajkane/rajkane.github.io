@@ -21,7 +21,7 @@ categories:
   - sw
 featured: false
 order: 2
-external_url: http://hvezdaren.org/atlas/
+external_url: https://hvezdaren.org/atlas/
 body_sk: >-
   # Interaktívny atlas oblohy
 
