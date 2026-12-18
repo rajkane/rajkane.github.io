@@ -19,13 +19,17 @@ Build minifikuje CSS a JavaScript v `public/`; zdrojové súbory ostávajú
 
 Konfigurácia CMS je v `.pages.yml`. Nastavenia stránky a preklady sú v
 `content/settings.yml`. Pri ich úprave cez CMS sa ostatné položky zachovajú.
+Texty sekcií O mne, Práca a Kontakt možno upravovať samostatne pre slovenčinu
+a angličtinu; kontaktný e-mail a odkazy sú v tej istej položke Nastavenia webu.
 Nastavenie **Predvolený jazyk** určuje presmerovanie hlavnej adresy webu
 (`dtorac.dev/`) na `/sk/` alebo `/en/`. Priame jazykové odkazy sa nemenia.
+Voliteľné pole **Favicon** umožňuje vybrať ikonu z knižnice médií; prázdne
+pole favicon vypne.
 
 Nové projekty sa v CMS vytvárajú ako Markdown súbory v `content/projects/`;
-obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Existujúcu meteorickú
-stanicu možno v CMS upravovať samostatne: metadáta a obsah SK a EN sú tri
-oddelené položky. Projekt používa priečinok `content/projects/meteor-station/`.
+obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Aj meteorická stanica
+je teraz v rovnakej kolekcii ako jeden súbor
+`content/projects/meteor-station.md`.
 
 Pri novom projekte možno v CMS ručne vyplniť voliteľné polia URL projektu
 (SK) a URL projektu (EN), napríklad `novy-projekt` a `new-project`. Používaj

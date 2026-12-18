@@ -22,6 +22,101 @@ content:
         label: Doména
         type: string
         required: true
+      - name: i18n
+        label: Texty stránky
+        type: object
+        fields:
+          - name: sk
+            label: Slovenčina
+            type: object
+            fields:
+              - name: nav_about
+                label: Položka menu „O mne“
+                type: string
+              - name: about_h1
+                label: Nadpis „O mne“
+                type: string
+              - name: about_p1
+                label: Text „O mne“
+                type: text
+              - name: nav_work
+                label: Položka menu „Práca“
+                type: string
+              - name: work_h2
+                label: Nadpis „Práca“
+                type: string
+              - name: work_p1
+                label: Text „Práca“ 1
+                type: text
+              - name: work_p2
+                label: Text „Práca“ 2
+                type: text
+              - name: nav_contact
+                label: Položka menu „Kontakt“
+                type: string
+              - name: contact_h2
+                label: Nadpis „Kontakt“
+                type: string
+              - name: c_email_lbl
+                label: Označenie e-mailu
+                type: string
+              - name: c_obs_lbl
+                label: Označenie hvezdárne
+                type: string
+          - name: en
+            label: English
+            type: object
+            fields:
+              - name: nav_about
+                label: Menu item “About”
+                type: string
+              - name: about_h1
+                label: “About” heading
+                type: string
+              - name: about_p1
+                label: “About” text
+                type: text
+              - name: nav_work
+                label: Menu item “Work”
+                type: string
+              - name: work_h2
+                label: “Work” heading
+                type: string
+              - name: work_p1
+                label: “Work” text 1
+                type: text
+              - name: work_p2
+                label: “Work” text 2
+                type: text
+              - name: nav_contact
+                label: Menu item “Contact”
+                type: string
+              - name: contact_h2
+                label: “Contact” heading
+                type: string
+              - name: c_email_lbl
+                label: Email label
+                type: string
+              - name: c_obs_lbl
+                label: Observatory label
+                type: string
+      - name: contact
+        label: Kontaktné údaje
+        type: object
+        fields:
+          - name: email
+            label: E-mail
+            type: string
+          - name: github
+            label: GitHub URL
+            type: string
+          - name: observatory
+            label: Hvezdáreň URL
+            type: string
+      - name: favicon
+        label: Favicon
+        type: image
+        description: "Voliteľné. Vyber štvorcovú ikonu (odporúčane aspoň 96 x 96 px) z knižnice médií. Prázdne pole favicon vypne."
       - name: default_lang
         label: Predvolený jazyk
         type: select
@@ -113,78 +208,3 @@ content:
           preserve:
             - { start: '\[', end: '\]' }
             - { start: '\(', end: '\)' }
-
-  - name: meteor_station
-    label: Rádiová meteorická stanica
-    type: group
-    items:
-      - name: meteor_station_metadata
-        label: Metadáta
-        type: file
-        path: content/projects/meteor-station/project.yml
-        operations: false
-        fields:
-          - name: title_sk
-            label: Názov (SK)
-            type: string
-            required: true
-          - name: title_en
-            label: Názov (EN)
-            type: string
-            required: true
-          - name: preview_image
-            label: Náhľadový obrázok
-            type: image
-          - name: summary_sk
-            label: Zhrnutie (SK)
-            type: text
-          - name: summary_en
-            label: Zhrnutie (EN)
-            type: text
-          - name: tags
-            label: Značky
-            type: string
-          - name: categories
-            label: Kategórie
-            type: select
-            options:
-              multiple: true
-              values:
-                - astro
-                - sw
-                - hw
-          - name: featured
-            label: Zvýraznený projekt
-            type: boolean
-          - name: order
-            label: Poradie
-            type: number
-          - name: external_url
-            label: Externý odkaz
-            type: string
-      - name: meteor_station_sk
-        label: Obsah (SK)
-        type: file
-        path: content/projects/meteor-station/sk.md
-        operations: false
-        fields:
-          - name: body
-            label: Obsah
-            type: rich-text
-            options:
-              preserve:
-                - { start: '\[', end: '\]' }
-                - { start: '\(', end: '\)' }
-      - name: meteor_station_en
-        label: Obsah (EN)
-        type: file
-        path: content/projects/meteor-station/en.md
-        operations: false
-        fields:
-          - name: body
-            label: Obsah
-            type: rich-text
-            options:
-              preserve:
-                - { start: '\[', end: '\]' }
-                - { start: '\(', end: '\)' }

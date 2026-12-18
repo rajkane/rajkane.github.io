@@ -10,42 +10,48 @@ import sharp from "sharp";
 const root = process.cwd();
 
 test("CMS projects and uploaded images are published in both languages", async (t) => {
+  const projectPath = path.join(root, "content/projects/meteor-station.md");
+  const projectMarkdown = fs.readFileSync(projectPath, "utf8");
+  const projectFrontmatter = /^---\n([\s\S]*?)\n---/.exec(projectMarkdown);
+  assert.ok(projectFrontmatter);
+  const projectData = yaml.load(projectFrontmatter[1]);
   for (const language of ["sk", "en"]) {
-    const markdown = fs.readFileSync(path.join(root, `content/projects/meteor-station/${language}.md`), "utf8");
-    assert.match(markdown, /!\[[^\]]+\]\(\/images\/meteor_radar_dashboard\.png\)/);
+    assert.match(projectData[`body_${language}`], /!\[[^\]]+\]\(\/images\/meteor_radar_dashboard\.png\)/);
   }
   assert.ok(fs.existsSync(path.join(root, "content/uploads/meteor_radar_dashboard.png")));
 
   const config = yaml.load(fs.readFileSync(path.join(root, ".pages.yml"), "utf8"));
   const projects = config.content.find((item) => item.name === "projects");
-  const existing = config.content.find((item) => item.name === "meteor_station");
+  const settingsConfig = config.content.find((item) => item.name === "settings");
+  const settingsFields = settingsConfig.fields;
+  const i18n = settingsFields.find((field) => field.name === "i18n");
+  const editableTextFields = [
+    "nav_about", "about_h1", "about_p1", "nav_work", "work_h2", "work_p1",
+    "work_p2", "nav_contact", "contact_h2", "c_email_lbl", "c_obs_lbl"
+  ];
 
   assert.equal(config.media.input, "content/uploads");
   assert.equal(config.media.output, "/images");
   assert.deepEqual(config.media.categories, ["image"]);
   assert.equal(projects.subfolders, false);
+  assert.equal(projects.filename, "{slug}.md");
   assert.equal(projects.fields.find((field) => field.name === "preview_image")?.type, "image");
   assert.deepEqual(projects.fields.slice(0, 5).map((field) => field.name), [
     "title_sk", "slug_sk", "title_en", "slug_en", "preview_image"
   ]);
-  assert.deepEqual(existing.items.map((item) => item.path), [
-    "content/projects/meteor-station/project.yml",
-    "content/projects/meteor-station/sk.md",
-    "content/projects/meteor-station/en.md"
+  assert.equal(config.content.some((item) => item.name === "meteor_station"), false);
+  for (const language of ["sk", "en"]) {
+    const languageFields = i18n.fields.find((field) => field.name === language);
+    assert.deepEqual(languageFields.fields.map((field) => field.name), editableTextFields);
+  }
+  assert.deepEqual(settingsFields.find((field) => field.name === "contact").fields.map((field) => field.name), [
+    "email", "github", "observatory"
   ]);
-  assert.ok(existing.items.slice(1).every((item) => item.fields[0].name === "body"));
-  for (const field of [
-    ...projects.fields.filter((item) => ["body_sk", "body_en"].includes(item.name)),
-    ...existing.items.slice(1).map((item) => item.fields[0])
-  ]) {
+  for (const field of projects.fields.filter((item) => ["body_sk", "body_en"].includes(item.name))) {
     assert.deepEqual(field.options.preserve, [
       { start: "\\[", end: "\\]" }, { start: "\\(", end: "\\)" }
     ]);
   }
-  assert.equal(existing.items[0].fields.find((field) => field.name === "preview_image")?.type, "image");
-  assert.deepEqual(existing.items[0].fields.slice(0, 3).map((field) => field.name), [
-    "title_sk", "title_en", "preview_image"
-  ]);
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-build-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -94,6 +100,7 @@ test("CMS projects and uploaded images are published in both languages", async (
     assert.match(html, /<msub>/);
   }
   fs.rmSync(path.join(dir, "content/projects/interaktivny-atlas-oblohy.md"));
+  fs.rmSync(path.join(dir, "content/projects/meteor-station.md"));
 
   const settingsPath = path.join(dir, "content/settings.yml");
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
@@ -101,12 +108,14 @@ test("CMS projects and uploaded images are published in both languages", async (
   fs.writeFileSync(settingsPath, yaml.dump(settings));
 
   const projectDir = path.join(dir, "content/projects/meteor-station");
-  const metadataPath = path.join(projectDir, "project.yml");
-  const metadata = yaml.load(fs.readFileSync(metadataPath, "utf8"));
+  fs.mkdirSync(projectDir, { recursive: true });
+  const metadata = Object.fromEntries(
+    Object.entries(projectData).filter(([key]) => !["body_sk", "body_en", "slug_sk", "slug_en"].includes(key))
+  );
   metadata.title_sk = "Upravený názov";
   metadata.title_en = "Updated title";
   metadata.preview_image = "/images/preview.png";
-  fs.writeFileSync(metadataPath, yaml.dump(metadata));
+  fs.writeFileSync(path.join(projectDir, "project.yml"), yaml.dump(metadata));
   const formattedContent = [
     "Inline $x_1$, \\(c_1\\), and price $5 and $10.",
     "",

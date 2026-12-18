@@ -86,5 +86,6 @@ i18n:
     footer_copyright: © 2026 Daniel Toráč. All rights reserved.
 site_name: Daniel Toráč
 domain: https://dtorac.dev
+favicon: ""
 default_lang: en
 ga_id: G-MGZHL0WMBS

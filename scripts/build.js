@@ -28,6 +28,14 @@ function escapeHtml(str = "") {
     .replace(/"/g, "&quot;");
 }
 
+function renderFaviconLink(faviconPath) {
+  if (faviconPath == null || faviconPath === "") return "";
+  if (typeof faviconPath !== "string" || !faviconPath.startsWith("/") || faviconPath.startsWith("//")) {
+    throw new Error('Invalid favicon in content/settings.yml: expected a site-root-relative path such as "/images/favicon.png"');
+  }
+  return `<link rel="icon" href="${escapeHtml(faviconPath)}">`;
+}
+
 function encodeHtmlEntities(str = "") {
   return Array.from(String(str), (char) => `&#${char.codePointAt(0)};`).join("");
 }
@@ -429,6 +437,7 @@ async function build() {
   if (!["sk", "en"].includes(settings.default_lang)) {
     throw new Error('Invalid default_lang in content/settings.yml: expected "sk" or "en"');
   }
+  const faviconLink = renderFaviconLink(settings.favicon);
   const homeTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "home.html"), "utf8");
   const projectTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "project.html"), "utf8");
   const consentTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "cookie-consent.html"), "utf8");
@@ -482,6 +491,7 @@ async function build() {
       lang,
       site_name: settings.site_name,
       domain: settings.domain,
+      favicon_link: faviconLink,
       cookie_consent: cookieConsent,
       cookie_settings_label: cookieSettingsLabel,
       privacy_url: privacyUrl,
@@ -523,6 +533,7 @@ async function build() {
         lang,
         site_name: settings.site_name,
         domain: settings.domain,
+        favicon_link: faviconLink,
         cookie_consent: cookieConsent,
         cookie_settings_label: cookieSettingsLabel,
         privacy_url: privacyUrl,
@@ -554,6 +565,7 @@ async function build() {
     }), {
       lang,
       site_name: escapeHtml(settings.site_name),
+      favicon_link: faviconLink,
       email_encoded: encodeHtmlEntities(settings.contact.email),
       privacy_label: privacyLabel,
       canonical_url: `${settings.domain}${privacyUrl}`,
@@ -573,6 +585,7 @@ async function build() {
   <meta charset="UTF-8">
   <meta http-equiv="refresh" content="0; url=/${settings.default_lang}/">
   <link rel="canonical" href="${settings.domain}/${settings.default_lang}/">
+  ${faviconLink}
   <title>${escapeHtml(settings.site_name)}</title>
 </head>
 <body>
@@ -583,7 +596,8 @@ async function build() {
   writeFileEnsured(path.join(PUBLIC_DIR, "index.html"), rootRedirect);
   const notFoundTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "404.html"), "utf8");
   writeFileEnsured(path.join(PUBLIC_DIR, "404.html"), renderTemplate(notFoundTpl, {
-    site_name: escapeHtml(settings.site_name)
+    site_name: escapeHtml(settings.site_name),
+    favicon_link: faviconLink
   }));
 
   const sitemapUrls = [

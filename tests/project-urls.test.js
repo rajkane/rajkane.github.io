@@ -9,6 +9,12 @@ import * as yaml from "js-yaml";
 test("localized project URLs preserve existing paths and reject invalid or duplicate slugs", (t) => {
   const root = process.cwd();
   const config = yaml.load(fs.readFileSync(path.join(root, ".pages.yml"), "utf8"));
+  const settingsFields = config.content.find((item) => item.name === "settings").fields;
+  const faviconField = settingsFields.find((item) => item.name === "favicon");
+  assert.equal(faviconField.type, "image");
+  assert.equal(faviconField.required, undefined);
+  assert.ok(settingsFields.findIndex((item) => item.name === "favicon") <
+    settingsFields.findIndex((item) => item.name === "default_lang"));
   const fields = config.content.find((item) => item.name === "projects").fields;
   assert.deepEqual(fields.slice(0, 4).map((field) => field.name), [
     "title_sk", "slug_sk", "title_en", "slug_en"
@@ -67,10 +73,23 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
 
   const skUrl = "https://dtorac.dev/sk/projekty/novy-projekt/";
   const enUrl = "https://dtorac.dev/en/projects/new-project/";
+  const faviconPages = [
+    "index.html",
+    "sk/index.html",
+    "en/index.html",
+    "sk/projekty/novy-projekt/index.html",
+    "en/projects/new-project/index.html",
+    "sk/ochrana-sukromia/index.html",
+    "en/privacy/index.html",
+    "404.html"
+  ];
   const rootHtml = fs.readFileSync(path.join(dir, "public/index.html"), "utf8");
   assert.match(rootHtml, /<html lang="en">/);
   assert.match(rootHtml, /http-equiv="refresh" content="0; url=\/en\/"/);
   assert.match(rootHtml, /rel="canonical" href="https:\/\/dtorac\.dev\/en\/"/);
+  for (const page of faviconPages) {
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, "public", page), "utf8"), /rel="icon"/);
+  }
   for (const [lang, projectPath, slug, canonical] of [
     ["sk", "projekty", "novy-projekt", skUrl],
     ["en", "projects", "new-project", enUrl]
@@ -91,6 +110,16 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   const sitemap = fs.readFileSync(path.join(dir, "public/sitemap.xml"), "utf8");
   assert.ok(sitemap.includes(`<loc>${skUrl}</loc>`) && sitemap.includes(`<loc>${enUrl}</loc>`));
   assert.ok(!sitemap.includes("/projects/localized-project/"));
+
+  settings.favicon = "/images/meteor_radar_dashboard.png";
+  fs.writeFileSync(settingsPath, yaml.dump(settings));
+  const faviconResult = build();
+  assert.equal(faviconResult.status, 0, faviconResult.stderr);
+  const faviconLink = '<link rel="icon" href="/images/meteor_radar_dashboard.png">';
+  for (const page of faviconPages) {
+    assert.ok(fs.readFileSync(path.join(dir, "public", page), "utf8").includes(faviconLink), page);
+  }
+  assert.ok(fs.existsSync(path.join(dir, "public/images/meteor_radar_dashboard.png")));
 
   settings.default_lang = "sk";
   fs.writeFileSync(settingsPath, yaml.dump(settings));
