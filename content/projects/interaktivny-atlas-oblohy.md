@@ -31,9 +31,11 @@ body_sk: >-
   ![Interactive Sky Atlas](/images/interactive_sky_atlas.png)
 
 
-  Interaktívny atlas oblohy vám ukáže, kde sa práve nachádzajú Slnko, Mesiac,
-  planéty a jasné hviezdy, kedy vychádzajú a zapadajú a aké zaujímavé udalosti
-  nastanú v danom mesiaci. Funguje pre **ľubovoľné miesto na Zemi**.
+  <a href="https://hvezdaren.org/atlas/" target="_blank" rel="noopener
+  noreferrer">Interaktívny atlas oblohy</a> vám ukáže, kde sa práve nachádzajú
+  Slnko, Mesiac, planéty a jasné hviezdy, kedy vychádzajú a zapadajú a aké
+  zaujímavé udalosti nastanú v danom mesiaci. Funguje pre **ľubovoľné miesto na
+  Zemi**.
 
 
   > **Poznámka:** Samotná aplikácia je dostupná iba v slovenskom jazyku.
@@ -321,9 +323,11 @@ body_en: >-
   ![Interactive Sky Atlas](/images/interactive_sky_atlas.png)
 
 
-  The Interactive Sky Atlas shows you where the Sun, Moon, planets, and bright
-  stars are currently located, when they rise and set, and what interesting
-  events occur in a given month. It works for **any location on Earth**.
+  <a href="https://hvezdaren.org/atlas/" target="_blank" rel="noopener
+  noreferrer">The Interactive Sky Atlas</a> shows you where the Sun, Moon,
+  planets, and bright stars are currently located, when they rise and set, and
+  what interesting events occur in a given month. It works for **any location on
+  Earth**.
 
 
   > **Note:** The application itself is available in Slovak only.
