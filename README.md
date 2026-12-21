@@ -72,6 +72,7 @@ ochrany súkromia treba právne overiť, vrátane informácií o hostingu a
 medzinárodných prenosoch. Pri zmene nastavení uchovávania Analytics uprav aj
 stránky `/sk/ochrana-sukromia/` a `/en/privacy/`. Tieto stránky sú označené
 `noindex` a nie sú uvedené v sitemap.
+Google tag má vypnuté reklamné funkcie Google signals aj personalizáciu reklám.
 
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:

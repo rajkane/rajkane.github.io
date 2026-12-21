@@ -61,11 +61,19 @@ test("analytics requires consent, remembers rejection and supports withdrawal", 
   fresh.settings.click();
   fresh.actions[0].click();
   assert.equal(fresh.scripts.length, 1);
+  assert.equal(fresh.scripts[0].src, "https://www.googletagmanager.com/gtag/js?id=G-TEST");
   assert.equal(fresh.window["ga-disable-G-TEST"], false);
+  const config = fresh.window.dataLayer.find((entry) => entry[0] === "config");
+  assert.equal(config[1], "G-TEST");
+  assert.equal(config[2].allow_google_signals, false);
+  assert.equal(config[2].allow_ad_personalization_signals, false);
   assert.equal(JSON.parse(fresh.entries.get("analytics-consent")).choice, "accepted");
 
   const accepted = run({ choice: "accepted", expires: Date.now() + 100000 });
   assert.equal(accepted.scripts.length, 1);
+  const savedConfig = accepted.window.dataLayer.find((entry) => entry[0] === "config");
+  assert.equal(savedConfig[2].allow_google_signals, false);
+  assert.equal(savedConfig[2].allow_ad_personalization_signals, false);
   accepted.actions[1].click();
   assert.equal(accepted.window["ga-disable-G-TEST"], true);
   assert.equal(accepted.reloads(), 1);
