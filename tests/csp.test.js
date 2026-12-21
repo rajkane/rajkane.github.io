@@ -60,6 +60,11 @@ test("home and project pages allow Google Analytics without inline executable sc
   assert.doesNotMatch(notFound, /googletagmanager|analytics\.js/);
   for (const page of ["sk/ochrana-sukromia/index.html", "en/privacy/index.html"]) {
     const html = fs.readFileSync(path.join(dir, "public", page), "utf8");
+    const expectedDescription = page.startsWith("sk/")
+      ? "Informácie o ochrane súkromia, spracúvaní údajov a používaní cookies na tomto webe."
+      : "Information about privacy, data processing, and the use of cookies on this website.";
+    assert.ok(html.includes(`<meta name="description" content="${expectedDescription}">`));
+    assert.match(html, /<meta name="robots" content="noindex">/);
     assert.match(html, /mailto:/);
     assert.match(html, /GitHub Pages/);
     assert.match(html, /Google Analytics/);

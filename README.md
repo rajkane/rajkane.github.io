@@ -23,7 +23,8 @@ Texty sekcií O mne, Práca a Kontakt možno upravovať samostatne pre slovenči
 a angličtinu; v každom jazyku možno upraviť aj titulok stránky (title tag) a
 meta description. Kontaktný e-mail a odkazy sú v tej istej položke Nastavenia webu.
 Nastavenie **Predvolený jazyk** určuje presmerovanie hlavnej adresy webu
-(`dtorac.dev/`) na `/sk/` alebo `/en/`. Priame jazykové odkazy sa nemenia.
+(`dtorac.dev/`) na `/sk/` alebo `/en/`. Koreňová stránka používa meta popis
+predvoleného jazyka. Priame jazykové odkazy sa nemenia.
 Voliteľné pole **Favicon** umožňuje vybrať ikonu z knižnice médií; prázdne
 pole favicon vypne.
 Úvodné stránky obsahujú aj štruktúrované dáta Schema.org pre osobu a web vo

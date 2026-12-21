@@ -37,6 +37,8 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
   settings.default_lang = "en";
   settings.favicon = "";
+  settings.i18n.en.page_description = 'English "description" & more';
+  settings.i18n.sk.page_description = 'Slovenský "popis" & viac';
   fs.writeFileSync(settingsPath, yaml.dump(settings));
   const projectsDir = path.join(dir, "content/projects");
   const projectFile = path.join(projectsDir, "localized-project.md");
@@ -88,6 +90,7 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   assert.match(rootHtml, /<html lang="en">/);
   assert.match(rootHtml, /http-equiv="refresh" content="0; url=\/en\/"/);
   assert.match(rootHtml, /rel="canonical" href="https:\/\/dtorac\.dev\/en\/"/);
+  assert.ok(rootHtml.includes('<meta name="description" content="English &quot;description&quot; &amp; more">'));
   for (const page of faviconPages) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, "public", page), "utf8"), /rel="icon"/);
   }
@@ -130,6 +133,7 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   assert.match(slovakRoot, /<html lang="sk">/);
   assert.match(slovakRoot, /http-equiv="refresh" content="0; url=\/sk\/"/);
   assert.match(slovakRoot, /rel="canonical" href="https:\/\/dtorac\.dev\/sk\/"/);
+  assert.ok(slovakRoot.includes('<meta name="description" content="Slovenský &quot;popis&quot; &amp; viac">'));
   const slovakHome = fs.readFileSync(path.join(dir, "public/en/index.html"), "utf8");
   const slovakProject = fs.readFileSync(path.join(dir, "public/en/projects/new-project/index.html"), "utf8");
   assert.ok(slovakHome.includes('hreflang="x-default" href="https://dtorac.dev/sk/"'));

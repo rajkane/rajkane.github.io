@@ -536,6 +536,9 @@ async function build() {
     const cookieSettingsLabel = lang === "sk" ? "Nastavenia cookies" : "Cookie settings";
     const privacyUrl = lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/";
     const privacyLabel = lang === "sk" ? "Ochrana súkromia" : "Privacy notice";
+    const privacyDescription = lang === "sk"
+      ? "Informácie o ochrane súkromia, spracúvaní údajov a používaní cookies na tomto webe."
+      : "Information about privacy, data processing, and the use of cookies on this website.";
 
     const projectsHtml = renderProjectRows(projects, lang, i18n.project_detail_link, imageVariants);
 
@@ -626,6 +629,7 @@ async function build() {
       favicon_link: faviconLink,
       email_encoded: encodeHtmlEntities(settings.contact.email),
       privacy_label: privacyLabel,
+      privacy_description: escapeHtml(privacyDescription),
       canonical_url: `${settings.domain}${privacyUrl}`,
       alt_sk_url: privacySk,
       alt_en_url: privacyEn,
@@ -641,6 +645,7 @@ async function build() {
 <html lang="${settings.default_lang}">
 <head>
   <meta charset="UTF-8">
+  <meta name="description" content="${escapeHtml(settings.i18n[settings.default_lang].page_description)}">
   <meta http-equiv="refresh" content="0; url=/${settings.default_lang}/">
   <link rel="canonical" href="${settings.domain}/${settings.default_lang}/">
   ${faviconLink}
