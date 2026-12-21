@@ -112,8 +112,10 @@
 
     <footer>
         <div class="footer-copyright">{{i18n.footer_copyright}}</div>
-        <a href="{{privacy_url}}">{{privacy_label}}</a>
-        <button type="button" class="cookie-settings" data-cookie-settings>{{cookie_settings_label}}</button>
+        <div class="footer-links">
+            <a href="{{privacy_url}}">{{privacy_label}}</a>
+            <button type="button" class="cookie-settings" data-cookie-settings aria-label="{{cookie_settings_label}}" title="{{cookie_settings_label}}"><span class="cookie-settings-label">{{cookie_settings_label}}</span><span class="cookie-settings-icon" aria-hidden="true">🍪</span></button>
+        </div>
     </footer>
 
     {{cookie_consent}}

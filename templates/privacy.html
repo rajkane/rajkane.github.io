@@ -38,12 +38,22 @@
         <article class="prose project-content">
             {{#if is_sk}}
             <h1>Ochrana súkromia</h1>
-            <p><strong>Posledná aktualizácia:</strong> 17. decembra 2026</p>
-            <h2>1. Prevádzkovateľ</h2>
+            <p><strong>Posledná aktualizácia:</strong> 21. decembra 2026</p>
+            <nav aria-label="Obsah zásad ochrany súkromia">
+                <ol>
+                    <li><a href="#controller">Prevádzkovateľ</a></li>
+                    <li><a href="#hosting">Hosting a technické údaje</a></li>
+                    <li><a href="#analytics">Google Analytics a cookies</a></li>
+                    <li><a href="#consent">Súhlas a uchovávanie údajov</a></li>
+                    <li><a href="#recipients">Príjemcovia a prenos údajov</a></li>
+                    <li><a href="#rights">Tvoje práva</a></li>
+                </ol>
+            </nav>
+            <h2 id="controller">1. Prevádzkovateľ</h2>
             <p>Prevádzkovateľom webovej stránky <strong>dtorac.dev</strong> je Daniel Toráč. V otázkach ochrany osobných údajov ma môžeš kontaktovať na adrese <a href="mailto:{{email_encoded}}">{{email_encoded}}</a>.</p>
-            <h2>2. Hosting a technické údaje</h2>
+            <h2 id="hosting">2. Hosting a technické údaje</h2>
             <p>Webová stránka je hostovaná prostredníctvom služby <strong>GitHub Pages</strong>. Pri návšteve stránky GitHub zaznamenáva IP adresu návštevníka na bezpečnostné účely. Ďalšie informácie nájdeš v <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">zásadách ochrany súkromia GitHubu</a>.</p>
-            <h2>3. Google Analytics a cookies</h2>
+            <h2 id="analytics">3. Google Analytics a cookies</h2>
             <p>Web používa <strong>Google Analytics 4</strong> na meranie návštevnosti a získavanie štatistických informácií o používaní stránky.</p>
             <p>Google Analytics sa spustí iba po udelení súhlasu s analytickými cookies. Pri odmietnutí súhlasu sa analytika nenačíta.</p>
             <p>Služba môže spracúvať informácie o navštívených stránkach, zariadení, prehliadači a interakciách s webom. Používa analytické cookies, napríklad <code>_ga</code> a <code>_ga_*</code>.</p>
@@ -52,23 +62,33 @@
                 <li><a href="https://developers.google.com/analytics/devguides/collection/ga4/cookies">Google Analytics – cookies</a></li>
                 <li><a href="https://support.google.com/analytics/answer/6004245">Google Analytics – ochrana údajov</a></li>
             </ul>
-            <h2>4. Súhlas a uchovávanie údajov</h2>
-            <p>Voľba súhlasu sa ukladá lokálne v tvojom prehliadači na 180 dní. Súhlas môžeš kedykoľvek zmeniť alebo odvolať prostredníctvom odkazu <strong>Nastavenia cookies</strong> v pätičke stránky.</p>
+            <h2 id="consent">4. Súhlas a uchovávanie údajov</h2>
+            <p>Voľba súhlasu sa ukladá lokálne v úložisku prehliadača (localStorage), aby si web zapamätal tvoje nastavenie. Platí 180 dní a nejde o analytický cookie. Súhlas môžeš kedykoľvek zmeniť alebo odvolať prostredníctvom tlačidla <strong>Nastavenia cookies</strong> v pätičke stránky.</p>
             <p>Doba uchovávania používateľských a udalostných údajov v Google Analytics je nastavená na 14 mesiacov. Niektoré agregované prehľady sa môžu riadiť odlišnými pravidlami.</p>
             <p>Podrobnosti: <a href="https://support.google.com/analytics/answer/7667196">Uchovávanie údajov v Google Analytics</a>.</p>
-            <h2>5. Príjemcovia a prenos údajov</h2>
+            <h2 id="recipients">5. Príjemcovia a prenos údajov</h2>
             <p>Technické údaje potrebné na prevádzku webu spracúva GitHub a analytické údaje po udelení súhlasu Google. Keďže ide o medzinárodných poskytovateľov, údaje môžu byť za určitých okolností spracúvané aj mimo Európskeho hospodárskeho priestoru. Informácie o ochranných mechanizmoch poskytuje <a href="https://business.safety.google/adsdatatransfers/">Google</a> a <a href="https://docs.github.com/en/site-policy/privacy-policies/github-data-protection-agreement">GitHub</a>.</p>
-            <h2>6. Tvoje práva</h2>
+            <h2 id="rights">6. Tvoje práva</h2>
             <p>Podľa GDPR máš právo požiadať o prístup k svojim osobným údajom, ich opravu, vymazanie alebo obmedzenie spracúvania. Máš tiež právo odvolať svoj súhlas a podať sťažnosť na <a href="https://dataprotection.gov.sk/sk/">Úrade na ochranu osobných údajov Slovenskej republiky</a>.</p>
             {{/if}}
             {{#if is_en}}
             <h1>Privacy Notice</h1>
-            <p><strong>Last updated:</strong> 17 December 2026</p>
-            <h2>1. Data Controller</h2>
+            <p><strong>Last updated:</strong> 21 December 2026</p>
+            <nav aria-label="Privacy notice contents">
+                <ol>
+                    <li><a href="#controller">Data Controller</a></li>
+                    <li><a href="#hosting">Hosting and Technical Data</a></li>
+                    <li><a href="#analytics">Google Analytics and Cookies</a></li>
+                    <li><a href="#consent">Consent and Data Retention</a></li>
+                    <li><a href="#recipients">Recipients and Data Transfers</a></li>
+                    <li><a href="#rights">Your Rights</a></li>
+                </ol>
+            </nav>
+            <h2 id="controller">1. Data Controller</h2>
             <p>The controller of <strong>dtorac.dev</strong> is Daniel Toráč. For questions about personal data protection, you can contact me at <a href="mailto:{{email_encoded}}">{{email_encoded}}</a>.</p>
-            <h2>2. Hosting and Technical Data</h2>
+            <h2 id="hosting">2. Hosting and Technical Data</h2>
             <p>This website is hosted by <strong>GitHub Pages</strong>. When you visit the website, GitHub logs your IP address for security purposes. For more information, see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>.</p>
-            <h2>3. Google Analytics and Cookies</h2>
+            <h2 id="analytics">3. Google Analytics and Cookies</h2>
             <p>This website uses <strong>Google Analytics 4</strong> to measure website traffic and collect statistical information about how the website is used.</p>
             <p>Google Analytics is activated only after you give consent to analytics cookies. If you reject consent, analytics is not loaded.</p>
             <p>Google Analytics may process information about visited pages, devices, browsers and interactions with the website. It uses analytics cookies such as <code>_ga</code> and <code>_ga_*</code>.</p>
@@ -77,20 +97,22 @@
                 <li><a href="https://developers.google.com/analytics/devguides/collection/ga4/cookies">Google Analytics – Cookie usage</a></li>
                 <li><a href="https://support.google.com/analytics/answer/6004245">Google Analytics – Privacy</a></li>
             </ul>
-            <h2>4. Consent and Data Retention</h2>
-            <p>Your consent choice is stored locally in your browser for 180 days. You can change or withdraw your consent at any time using the <strong>Cookie settings</strong> link in the website footer.</p>
+            <h2 id="consent">4. Consent and Data Retention</h2>
+            <p>Your consent choice is stored in your browser's local storage (localStorage) so the website can remember your setting. The choice is valid for 180 days and is not an analytics cookie. You can change or withdraw your consent at any time using the <strong>Cookie settings</strong> button in the website footer.</p>
             <p>The retention period for user and event data in Google Analytics is set to 14 months. Some aggregated reports may be subject to different rules.</p>
             <p>Further information: <a href="https://support.google.com/analytics/answer/7667196">Google Analytics data retention</a>.</p>
-            <h2>5. Recipients and Data Transfers</h2>
+            <h2 id="recipients">5. Recipients and Data Transfers</h2>
             <p>GitHub processes technical data needed to operate the website, and Google processes analytics data after consent has been given. As these are international providers, data may in certain circumstances also be processed outside the European Economic Area. Information about safeguards is provided by <a href="https://business.safety.google/adsdatatransfers/">Google</a> and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-data-protection-agreement">GitHub</a>.</p>
-            <h2>6. Your Rights</h2>
+            <h2 id="rights">6. Your Rights</h2>
             <p>Under the GDPR, you have the right to request access to, rectification, erasure or restriction of processing of your personal data. You also have the right to withdraw your consent and lodge a complaint with the <a href="https://dataprotection.gov.sk/en/">Office for Personal Data Protection of the Slovak Republic</a>.</p>
             {{/if}}
         </article>
     </main>
     <footer>
         <div class="footer-copyright">{{footer_copyright}}</div>
-        <button type="button" class="cookie-settings" data-cookie-settings>{{cookie_settings_label}}</button>
+        <div class="footer-links">
+            <button type="button" class="cookie-settings" data-cookie-settings aria-label="{{cookie_settings_label}}" title="{{cookie_settings_label}}"><span class="cookie-settings-label">{{cookie_settings_label}}</span><span class="cookie-settings-icon" aria-hidden="true">🍪</span></button>
+        </div>
     </footer>
     {{cookie_consent}}
 </body>

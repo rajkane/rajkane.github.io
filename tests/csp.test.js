@@ -41,13 +41,20 @@ test("home and project pages allow Google Analytics without inline executable sc
       assert.ok(html.includes('data-cookie-choice="accepted"'));
       assert.ok(html.includes('data-cookie-choice="rejected"'));
       assert.ok(html.includes(`href="${lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/"}"`));
+      const settingsLabel = lang === "sk" ? "Nastavenia cookies" : "Cookie settings";
+      assert.ok(html.includes(`data-cookie-settings aria-label="${settingsLabel}" title="${settingsLabel}"`));
+      assert.ok(html.includes('<span class="cookie-settings-icon" aria-hidden="true">🍪</span>'));
+      if (!page.includes("sukromia") && !page.includes("privacy")) {
+        const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+        assert.ok(footer?.includes(`href="${lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/"}"`));
+      }
     }
   }
   const enHome = fs.readFileSync(path.join(dir, "public/en/index.html"), "utf8");
   assert.ok(enHome.includes('data-menu-close="Close &quot;menu&quot; &amp; exit"'));
   for (const [lang, accept, reject, wording] of [
-    ["sk", "Prijať", "Odmietnuť", "So súhlasom používam"],
-    ["en", "Accept", "Reject", "With your consent, I use"]
+    ["sk", "Prijať", "Odmietnuť", "S tvojím súhlasom používam cookies Google Analytics"],
+    ["en", "Accept", "Reject", "I use Google Analytics cookies to understand site traffic, only with your consent."]
   ]) {
     const html = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
     assert.ok(html.includes(wording));
@@ -71,7 +78,12 @@ test("home and project pages allow Google Analytics without inline executable sc
     assert.match(html, /14 (?:mesiacov|months)/);
     assert.match(html, /https:\/\/business\.safety\.google\/adsdatatransfers\//);
     assert.match(html, /https:\/\/docs\.github\.com\/en\/site-policy\/privacy-policies\/github-data-protection-agreement/);
-    assert.match(html, /(?:17\. decembra|17 December) 2026/);
+    assert.match(html, /(?:21\. decembra|21 December) 2026/);
+    assert.match(html, /localStorage/);
+    for (const section of ["controller", "hosting", "analytics", "consent", "recipients", "rights"]) {
+      assert.ok(html.includes(`href="#${section}"`));
+      assert.ok(html.includes(`id="${section}"`));
+    }
     assert.match(html, /https:\/\/developers\.google\.com\/analytics\/devguides\/collection\/ga4\/cookies/);
     assert.doesNotMatch(html, /Návrh pred zverejnením|Draft before publication/);
     assert.match(html, /data-cookie-settings/);

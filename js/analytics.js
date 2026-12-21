@@ -51,6 +51,7 @@ else {
 }
 
 document.querySelectorAll("[data-cookie-settings]").forEach((button) => {
+    button.classList.toggle("has-choice", Boolean(choice));
     button.addEventListener("click", () => {
         error.hidden = true;
         banner.hidden = false;
@@ -78,6 +79,9 @@ banner.querySelectorAll("[data-cookie-choice]").forEach((button) => {
         }
         if (choice !== "accepted" && next === "accepted") startAnalytics();
         choice = next;
+        document.querySelectorAll("[data-cookie-settings]").forEach((settingsButton) => {
+            settingsButton.classList.add("has-choice");
+        });
         error.hidden = true;
         banner.hidden = true;
     });
