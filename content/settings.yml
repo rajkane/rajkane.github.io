@@ -9,6 +9,11 @@ i18n:
     projects_h2: Projekty
     project_detail_link: Detail projektu
     back_to_home: Späť na prehľad
+    back_to_top: Späť na začiatok
+    project_navigation_label: Navigácia detailu projektu
+    copy_code: Kopírovať kód
+    copied: Kód skopírovaný
+    copy_failed: Kód sa nepodarilo skopírovať
     filter_group_label: Filter projektov
     projects_shown_status: Zobrazených {visible} z {total} projektov
     filter_all: Všetky
@@ -53,6 +58,11 @@ i18n:
     projects_h2: Projects
     project_detail_link: Project details
     back_to_home: Back to overview
+    back_to_top: Back to top
+    project_navigation_label: Project detail navigation
+    copy_code: Copy code
+    copied: Code copied
+    copy_failed: Could not copy code
     filter_group_label: Project filter
     projects_shown_status: Showing {visible} of {total} projects
     filter_all: All

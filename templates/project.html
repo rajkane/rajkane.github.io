@@ -38,8 +38,13 @@
     {{favicon_link}}
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/katex.min.css">
+    <script src="/js/project.js"
+        data-copy-code="{{copy_code_label}}"
+        data-copied="{{copied_label}}"
+        data-copy-failed="{{copy_failed_label}}"
+        defer></script>
 </head>
-<body>
+<body id="top">
     <header>
         <div class="header-content">
             <a href="/{{lang}}/" class="site-title">{{site_name}}</a>
@@ -57,6 +62,10 @@
             <p><a href="{{home_url}}#projekty">← {{i18n.back_to_home}}</a></p>
             <div class="subtitle">{{project_tags}}</div>
             {{project_body_html}}
+            <nav class="project-navigation" aria-label="{{i18n.project_navigation_label}}">
+                <a href="{{home_url}}#projekty">← {{i18n.back_to_home}}</a>
+                <a href="#top">{{i18n.back_to_top}} ↑</a>
+            </nav>
         </article>
     </main>
 

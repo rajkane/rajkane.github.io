@@ -250,6 +250,54 @@ h2 {
     line-height: 1.6;
 }
 
+.code-block {
+    position: relative;
+}
+
+.code-block .code-copy {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 25%);
+    border-radius: 0.3rem;
+    background: rgb(36 41 46 / 92%);
+    color: #e1e4e8;
+    cursor: pointer;
+}
+
+.code-copy:hover,
+.code-copy:focus-visible {
+    border-color: #e1e4e8;
+    background: #343b42;
+}
+
+.code-copy .copy-icon {
+    font-size: 1.1rem;
+    line-height: 1;
+}
+
+.code-block pre {
+    padding-right: 3.5rem;
+}
+
+.project-content .project-navigation {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 2.5rem;
+}
+
+.project-content .project-navigation a {
+    white-space: nowrap;
+}
+
 .project-content .table-scroll {
     max-width: 100%;
     margin-bottom: 1.25rem;

@@ -48,6 +48,17 @@ test("home and project pages allow Google Analytics without inline executable sc
         const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
         assert.ok(footer?.includes(`href="${lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/"}"`));
       }
+      if (page.includes("projekty") || page.includes("projects")) {
+        const copyLabel = lang === "sk" ? "Kopírovať kód" : "Copy code";
+        assert.ok(html.includes('src="/js/project.js"'));
+        assert.ok(html.includes(`data-copy-code="${copyLabel}"`));
+        assert.ok(html.includes('class="project-navigation"'));
+        assert.ok(html.includes(`href="#top">${lang === "sk" ? "Späť na začiatok" : "Back to top"} ↑</a>`));
+        assert.equal(
+          html.match(new RegExp(`#projekty">← ${lang === "sk" ? "Späť na prehľad" : "Back to overview"}`, "g"))?.length,
+          2
+        );
+      }
     }
   }
   const enHome = fs.readFileSync(path.join(dir, "public/en/index.html"), "utf8");
