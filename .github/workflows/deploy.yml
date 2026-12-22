@@ -6,6 +6,11 @@ on:
       - main
       - site-v2
   workflow_dispatch:
+    inputs:
+      submit_all:
+        description: Submit every URL in the sitemap to IndexNow (use once for initial setup)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,6 +27,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -35,6 +42,29 @@ jobs:
       - name: Build static site
         run: npm run build
 
+      - name: Add IndexNow key file
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          if [ -z "$INDEXNOW_KEY" ]; then
+            echo "::warning::IndexNow is not configured. Add the INDEXNOW_KEY Actions secret to enable it."
+            exit 0
+          fi
+          if [[ ! "$INDEXNOW_KEY" =~ ^[A-Za-z0-9-]{8,128}$ ]]; then
+            echo "::error::INDEXNOW_KEY has an invalid format."
+            exit 1
+          fi
+          printf '%s' "$INDEXNOW_KEY" > "public/${INDEXNOW_KEY}.txt"
+
+      - name: Prepare IndexNow URL list
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          SUBMIT_ALL: ${{ inputs.submit_all }}
+          INDEXNOW_URL_FILE: ${{ runner.temp }}/indexnow-urls.json
+        run: node scripts/indexnow.js
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
@@ -42,6 +72,13 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: "public"
+
+      - name: Upload IndexNow URL list
+        uses: actions/upload-artifact@v4
+        with:
+          name: indexnow-urls
+          path: ${{ runner.temp }}/indexnow-urls.json
+          if-no-files-found: error
 
   deploy:
     environment:
@@ -53,3 +90,51 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Download IndexNow URL list
+        uses: actions/download-artifact@v4
+        with:
+          name: indexnow-urls
+          path: indexnow
+
+      - name: Submit URLs to IndexNow
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          key = os.environ.get("INDEXNOW_KEY", "")
+          if not key:
+              print("IndexNow submission skipped: INDEXNOW_KEY is not configured.")
+              raise SystemExit(0)
+
+          urls = json.loads(Path("indexnow/indexnow-urls.json").read_text())
+          if not urls:
+              print("IndexNow submission skipped: no indexed pages changed.")
+              raise SystemExit(0)
+
+          body = json.dumps({
+              "host": "dtorac.dev",
+              "key": key,
+              "keyLocation": f"https://dtorac.dev/{key}.txt",
+              "urlList": urls,
+          }).encode()
+          request = Request(
+              "https://api.indexnow.org/indexnow",
+              data=body,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST",
+          )
+          try:
+              with urlopen(request, timeout=30) as response:
+                  if response.status not in (200, 202):
+                      raise RuntimeError(f"IndexNow returned HTTP {response.status}.")
+                  print(f"IndexNow accepted {len(urls)} URL(s) (HTTP {response.status}).")
+          except HTTPError as error:
+              raise RuntimeError(f"IndexNow returned HTTP {error.code}.") from error
+          PY

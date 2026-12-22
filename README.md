@@ -80,3 +80,12 @@ Google tag má vypnuté reklamné funkcie Google signals aj personalizáciu rekl
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:
 adresa je naďalej verejná aj v `content/settings.yml`.
+
+IndexNow používa tajomstvo GitHub Actions `INDEXNOW_KEY`. Pridaj ho v
+`Settings > Secrets and variables > Actions` ako repository secret; kľúč nie
+je uložený v repozitári, ale pri builde sa z neho vytvorí požadovaný verejný
+overovací súbor v koreňovom adresári webu. Po nastavení secretu raz manuálne
+spusť workflow **Build and Deploy to GitHub Pages** s voľbou **Submit every
+URL in the sitemap to IndexNow**. Ďalšie nasadenia automaticky odošlú iba
+zmenené projektové URL alebo sitemapu pri zmene spoločného obsahu. IndexNow
+oznámi URL vyhľadávačom, ale nezaručuje ich prehľadanie ani indexovanie.
