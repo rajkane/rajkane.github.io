@@ -71,7 +71,9 @@ projekty. Zobrazia sa pred ostatnými podľa poľa Poradie; pôvodné čísla pr
 sa zachovajú. Pri filtrovaní kategórie platí rovnaké pravidlo. Ak výsledkov
 presiahne štyri, ostatné sprístupní tlačidlo pod zoznamom. Pred odstránením
 alebo premenovaním zvýrazneného projektu ho treba z výberu odstrániť, inak build
-nahlási neplatný odkaz.
+nahlási neplatný odkaz. Náhľad prvého projektu sa načíta hneď s vyššou
+prioritou, ostatné odložene. Ak prvý projekt nemá náhľad, všetky náhľady
+zostanú odložené.
 
 Pri novom projekte možno v CMS ručne vyplniť voliteľné polia URL projektu
 (SK) a URL projektu (EN), napríklad `novy-projekt` a `new-project`. Používaj

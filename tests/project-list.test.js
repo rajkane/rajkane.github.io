@@ -45,10 +45,13 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   const categories = yaml.load(fs.readFileSync(categoriesPath, "utf8"));
   categories.push({ id: "robotika", name_sk: "Robotika a AI", name_en: "Robotics & AI" });
   fs.writeFileSync(categoriesPath, yaml.dump(categories));
+  fs.writeFileSync(path.join(dir, "content/uploads/unoptimized.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
   for (let i = 1; i <= 6; i++) {
     const meta = {
       title_sk: `Projekt ${i}`, title_en: `Project ${i}`, order: i,
-      categories: [i === 4 ? "astro" : "sw", ...(i === 5 ? ["robotika"] : [])]
+      categories: [i === 4 ? "astro" : "sw", ...(i === 5 ? ["robotika"] : [])],
+      ...(i === 1 ? { preview_image: "/images/unoptimized.svg" } : {}),
+      ...([3, 5].includes(i) ? { preview_image: "/images/meteor_radar_dashboard.png" } : {})
     };
     fs.writeFileSync(path.join(dir, `content/projects/project-${i}.md`), `---\n${yaml.dump(meta)}---\n`);
   }
@@ -72,6 +75,16 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
     assert.ok(rows.every((row) => !row.classes.includes("is-collapsed")));
     return rows;
   };
+  const previewTags = (lang) => {
+    const html = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    const list = html.match(/<ul class="project-list" id="projectList">([\s\S]*?)<\/ul>/)?.[1];
+    assert.ok(list);
+    return [...list.matchAll(/<li class="project-row[^"]*"[^>]*>([\s\S]*?)<\/li>/g)]
+      .map((match) => ({
+        number: match[1].match(/class="line-num">(\d+)/)?.[1],
+        image: match[1].match(/<img\b[^>]*>/)?.[0]
+      }));
+  };
 
   let result = build(["project-5"]);
   assert.equal(result.status, 0, result.stderr);
@@ -81,6 +94,12 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
     const label = lang === "sk" ? "Robotika a AI" : "Robotics &amp; AI";
     assert.ok(home.includes(`data-filter="robotika" aria-pressed="false">${label}</button>`));
     assert.ok(home.includes(lang === "sk" ? ">Astronómia</button>" : ">Astronomy</button>"));
+    const previews = previewTags(lang);
+    assert.equal(previews[0].number, "05");
+    assert.match(previews[0].image, /loading="eager" fetchpriority="high"/);
+    assert.match(previews.find((row) => row.number === "01").image, /loading="lazy"/);
+    assert.match(previews.find((row) => row.number === "03").image, /loading="lazy"/);
+    assert.ok(previews.slice(1).every((row) => !row.image?.includes('fetchpriority="high"')));
   }
   const rows = readRows("en").map((row) => {
     const classes = new Set(row.classes.split(" "));
@@ -151,9 +170,17 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   result = build(["project-6", "project-5", "project-4", "project-2"]);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(readRows("en").map((row) => row.number), ["02", "04", "05", "06", "01", "03"]);
+  const noFirstPreview = previewTags("en");
+  assert.equal(noFirstPreview[0].image, undefined);
+  assert.ok(noFirstPreview.slice(1).filter((row) => row.image)
+    .every((row) => row.image.includes('loading="lazy"') && !row.image.includes("fetchpriority")));
   result = build([]);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(readRows("en").map((row) => row.number), ["01", "02", "03", "04", "05", "06"]);
+  const unoptimizedFirst = previewTags("en");
+  assert.match(unoptimizedFirst[0].image, /src="\/images\/unoptimized\.svg"/);
+  assert.match(unoptimizedFirst[0].image, /loading="eager" fetchpriority="high"/);
+  assert.match(unoptimizedFirst.find((row) => row.number === "05").image, /loading="lazy"/);
   for (const invalid of [
     ["project-1", "project-2", "project-3", "project-4", "project-5"],
     ["project-1", "project-1"], ["missing-project"]

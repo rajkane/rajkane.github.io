@@ -544,12 +544,13 @@ function renderProjectRows(projects, featuredProjects, lang, detailLabel, imageV
   return projects
     .map((project, index) => ({ project, number: index + 1 }))
     .sort((a, b) => Number(featured.has(b.project.slug)) - Number(featured.has(a.project.slug)) || a.number - b.number)
-    .map(({ project: p, number }) => {
+    .map(({ project: p, number }, index) => {
       const num = String(number).padStart(2, "0");
       const catsAttr = escapeHtml(p.categories.join(" "));
       const detailHref = projectPath(p, lang);
       const previewVariants = getUploadedImageVariants(p.previewImage, imageVariants);
       const previewAlt = escapeHtml(p.previewAlt[lang]);
+      const previewLoading = index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
       const previewSizes = "(max-width: 768px) calc(100vw - 5rem), 15rem";
       const previewWebpSrcset = previewVariants
         ? [
@@ -565,8 +566,8 @@ function renderProjectRows(projects, featuredProjects, lang, detailLabel, imageV
         : "";
       const previewImageHtml = p.previewImage
         ? previewVariants
-          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewWebpSrcset}" sizes="${previewSizes}"><img src="${previewVariants.smallJpeg || previewVariants.jpeg}" srcset="${previewJpegSrcset}" sizes="${previewSizes}" alt="${previewAlt}" width="${previewVariants.width}" height="${previewVariants.height}" loading="lazy" decoding="async"></picture>`
-          : `<img class="project-preview" src="${escapeHtml(p.previewImage)}" alt="${previewAlt}" loading="lazy" decoding="async">`
+          ? `<picture class="project-preview"><source type="image/webp" srcset="${previewWebpSrcset}" sizes="${previewSizes}"><img src="${previewVariants.smallJpeg || previewVariants.jpeg}" srcset="${previewJpegSrcset}" sizes="${previewSizes}" alt="${previewAlt}" width="${previewVariants.width}" height="${previewVariants.height}" ${previewLoading} decoding="async"></picture>`
+          : `<img class="project-preview" src="${escapeHtml(p.previewImage)}" alt="${previewAlt}" ${previewLoading} decoding="async">`
         : "";
 
       const extLinkHtml = p.externalUrl
