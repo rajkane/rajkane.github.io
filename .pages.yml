@@ -128,7 +128,7 @@ content:
       - name: favicon
         label: Favicon
         type: image
-        description: "Voliteľné. Vyber štvorcovú ikonu (odporúčane aspoň 96 x 96 px) z knižnice médií. Prázdne pole favicon vypne."
+        description: "Voliteľné. Vyber štvorcové PNG bez priehľadného pozadia, ideálne aspoň 512 × 512 px. Z obrázka sa vytvoria aj ikony pre iPhone a Android. Prázdne pole ikony vypne."
       - name: default_lang
         label: Predvolený jazyk
         type: select

@@ -25,10 +25,25 @@ meta description. Kontaktný e-mail a odkazy sú v tej istej položke Nastavenia
 Nastavenie **Predvolený jazyk** určuje presmerovanie hlavnej adresy webu
 (`dtorac.dev/`) na `/sk/` alebo `/en/`. Koreňová stránka používa meta popis
 predvoleného jazyka. Priame jazykové odkazy sa nemenia.
-Voliteľné pole **Favicon** umožňuje vybrať ikonu z knižnice médií; prázdne
-pole favicon vypne.
+Voliteľné pole **Favicon** umožňuje vybrať štvorcové PNG z knižnice médií,
+ideálne bez priehľadného pozadia a s rozmermi aspoň 512 × 512 px. Originál
+zostáva nezmenený a build z neho vytvorí PNG ikony pre iPhone a Android.
+Prázdne pole ikony vypne; bez ikon nemusí byť aplikácia inštalovateľná.
 Úvodné stránky obsahujú aj štruktúrované dáta Schema.org pre osobu a web vo
 formáte JSON-LD.
+
+Web možno pridať na plochu ako PWA: na iPhone cez **Zdieľať → Pridať na
+plochu**, na Androide cez ponuku prehliadača. Pri prvej návšteve s internetom
+sa na pozadí uložia stránky a lokálne súbory na čítanie offline. Aktualizácia
+sa stiahne po pripojení; aktivuje sa po zatvorení všetkých otvorených stránok
+webu a jeho opätovnom otvorení. Externé služby bez internetu nefungujú a
+prehliadač môže uložené súbory pri nedostatku miesta odstrániť. Offline kópia
+nezapína Google Analytics bez súhlasu. Údaje webu možno odstrániť v nastaveniach
+prehliadača.
+
+Prepínač v hlavičke predvolene používa svetlý alebo tmavý režim podľa
+zariadenia. Ručná voľba sa ukladá v localStorage a platí aj na ďalších
+stránkach webu.
 
 Nové projekty sa v CMS vytvárajú ako Markdown súbory v `content/projects/`;
 obsah pre oba jazyky je v poliach `body_sk` a `body_en`. Aj meteorická stanica

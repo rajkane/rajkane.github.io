@@ -3,10 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import * as yaml from "js-yaml";
+import sharp from "sharp";
 
-test("localized project URLs preserve existing paths and reject invalid or duplicate slugs", (t) => {
+test("localized project URLs preserve existing paths and reject invalid or duplicate slugs", async (t) => {
   const root = process.cwd();
   const config = yaml.load(fs.readFileSync(path.join(root, ".pages.yml"), "utf8"));
   const settingsFields = config.content.find((item) => item.name === "settings").fields;
@@ -94,6 +96,8 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
   for (const page of faviconPages) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, "public", page), "utf8"), /rel="icon"/);
   }
+  const noIconManifest = JSON.parse(fs.readFileSync(path.join(dir, "public/manifest.webmanifest"), "utf8"));
+  assert.deepEqual(noIconManifest.icons, []);
   for (const [lang, projectPath, slug, canonical] of [
     ["sk", "projekty", "novy-projekt", skUrl],
     ["en", "projects", "new-project", enUrl]
@@ -124,6 +128,28 @@ test("localized project URLs preserve existing paths and reject invalid or dupli
     assert.ok(fs.readFileSync(path.join(dir, "public", page), "utf8").includes(faviconLink), page);
   }
   assert.ok(fs.existsSync(path.join(dir, "public/images/meteor_radar_dashboard.png")));
+  const originalIcon = fs.readFileSync(path.join(dir, "content/uploads/meteor_radar_dashboard.png"));
+  assert.deepEqual(fs.readFileSync(path.join(dir, "public/images/meteor_radar_dashboard.png")), originalIcon);
+  const iconHash = createHash("sha256").update(originalIcon).digest("hex").slice(0, 20);
+  assert.equal(fs.existsSync(path.join(dir, `public/images/_optimized/${iconHash}.webp`)), false);
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, "public/manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.start_url, "/en/");
+  assert.deepEqual(manifest.icons.map((icon) => icon.sizes), ["192x192", "512x512"]);
+  for (const icon of manifest.icons) {
+    const metadata = await sharp(path.join(dir, "public", icon.src)).metadata();
+    assert.equal(metadata.format, "png");
+    assert.equal(`${metadata.width}x${metadata.height}`, icon.sizes);
+    assert.equal(metadata.hasAlpha, false);
+  }
+  const projectHtml = fs.readFileSync(path.join(dir, "public/en/projects/new-project/index.html"), "utf8");
+  assert.match(projectHtml, /rel="apple-touch-icon" href="\/images\/pwa\/icon-180-/);
+  assert.match(projectHtml, /rel="manifest" href="\/manifest.webmanifest"/);
+  const worker = fs.readFileSync(path.join(dir, "public/service-worker.js"), "utf8");
+  const cachedUrls = JSON.parse(worker.match(/const ASSETS = (.*);/)[1]);
+  for (const url of ["/", "/en/", "/sk/", "/en/projects/new-project/", "/sk/ochrana-sukromia/", "/manifest.webmanifest", ...manifest.icons.map((icon) => icon.src)]) {
+    assert.ok(cachedUrls.includes(url), url);
+  }
+  assert.ok(cachedUrls.every((url) => !url.includes("googletagmanager") && !url.includes("analytics-consent")));
 
   settings.default_lang = "sk";
   fs.writeFileSync(settingsPath, yaml.dump(settings));

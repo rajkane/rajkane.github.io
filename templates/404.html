@@ -6,11 +6,16 @@
     <meta name="robots" content="noindex">
     <title>404 — {{site_name}}</title>
     {{favicon_link}}
+    {{pwa_head}}
+    <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
     <header>
-        <div class="header-content"><a href="/" class="site-title">{{site_name}}</a></div>
+        <div class="header-content">
+            <a href="/" class="site-title">{{site_name}}</a>
+            {{theme_toggle}}
+        </div>
     </header>
     <main>
         <h1>404 — Lost in space?</h1>

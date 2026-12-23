@@ -167,7 +167,7 @@ async function hashFile(filePath) {
   return hash.digest("hex").slice(0, 20);
 }
 
-async function optimizeUploadedImages() {
+async function optimizeUploadedImages(faviconPath) {
   const imageVariants = new Map();
   const supportedExtensions = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
@@ -188,6 +188,7 @@ async function optimizeUploadedImages() {
       if (!metadata.width || !metadata.height || (metadata.pages ?? 1) > 1) continue;
 
       const relativePath = path.relative(UPLOADS_DIR, sourcePath).split(path.sep).join("/");
+      if (`/images/${relativePath}` === faviconPath) continue;
       const imageHash = await hashFile(sourcePath);
       const outputDir = path.join(PUBLIC_DIR, "images", "_optimized");
       fs.mkdirSync(outputDir, { recursive: true });
@@ -236,6 +237,60 @@ async function optimizeUploadedImages() {
 
   await visit(UPLOADS_DIR);
   return imageVariants;
+}
+
+async function buildPwaIcons(faviconPath) {
+  if (!faviconPath) return [];
+  const url = new URL(faviconPath, "https://local.invalid");
+  const pathname = decodeURIComponent(url.pathname);
+  if (!pathname.startsWith("/images/") || url.search || url.hash) {
+    throw new Error("The favicon must be an image in the CMS media library.");
+  }
+  const imageRoot = path.resolve(PUBLIC_DIR, "images");
+  const source = path.resolve(PUBLIC_DIR, `.${pathname}`);
+  if (!source.startsWith(`${imageRoot}${path.sep}`) || !fs.existsSync(source)) {
+    throw new Error("The favicon image could not be found in the CMS media library.");
+  }
+  const hash = await hashFile(source);
+  const icons = [];
+  for (const size of [180, 192, 512]) {
+    const urlPath = `/images/pwa/icon-${size}-${hash}.png`;
+    const output = path.join(PUBLIC_DIR, urlPath);
+    fs.mkdirSync(path.dirname(output), { recursive: true });
+    await sharp(source).rotate().resize(size, size, {
+      fit: "contain",
+      background: "#ffffff"
+    }).flatten({ background: "#ffffff" }).png().toFile(output);
+    icons.push({ src: urlPath, sizes: `${size}x${size}`, type: "image/png" });
+  }
+  return icons;
+}
+
+async function buildOfflineWorker() {
+  const files = [];
+  function collect(directory) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) collect(file);
+      else if (entry.isFile() && entry.name !== ".gitkeep" && entry.name !== "CNAME") files.push(file);
+    }
+  }
+  collect(PUBLIC_DIR);
+  files.sort();
+  const version = createHash("sha256");
+  const assets = [];
+  for (const file of files) {
+    const relative = path.relative(PUBLIC_DIR, file).split(path.sep).join("/");
+    const url = `/${relative.split("/").map(encodeURIComponent).join("/")}`;
+    assets.push(url.endsWith("/index.html") ? url.slice(0, -"index.html".length) : url);
+    version.update(url).update(await hashFile(file));
+  }
+  const template = fs.readFileSync(path.join(TEMPLATES_DIR, "service-worker.js"), "utf8");
+  version.update(template);
+  const worker = template
+    .replace("__CACHE_NAME__", JSON.stringify(`dtorac-offline-${version.digest("hex").slice(0, 20)}`))
+    .replace("__ASSETS__", JSON.stringify(assets));
+  writeFileEnsured(path.join(PUBLIC_DIR, "service-worker.js"), worker);
 }
 
 function parseFrontmatterMarkdown(raw) {
@@ -498,6 +553,7 @@ async function build() {
   const homeTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "home.html"), "utf8");
   const projectTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "project.html"), "utf8");
   const consentTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "cookie-consent.html"), "utf8");
+  const themeToggleTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "theme-toggle.html"), "utf8");
   const privacyTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "privacy.html"), "utf8");
 
   const highlighter = await createHighlighter({
@@ -513,7 +569,25 @@ async function build() {
   fs.cpSync(path.join(KATEX_DIR, "fonts"), path.join(PUBLIC_DIR, "css", "fonts"), { recursive: true });
   await copyMinifiedAssets(JS_DIR, path.join(PUBLIC_DIR, "js"));
   copyDirRecursive(UPLOADS_DIR, path.join(PUBLIC_DIR, "images"));
-  const imageVariants = await optimizeUploadedImages();
+  const imageVariants = await optimizeUploadedImages(settings.favicon);
+  const icons = await buildPwaIcons(settings.favicon);
+  const appleIcon = icons.find((icon) => icon.sizes === "180x180");
+  const pwaHead = `<link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    ${appleIcon ? `<link rel="apple-touch-icon" href="${appleIcon.src}">` : ""}
+    <script src="/js/pwa.js" defer></script>`;
+  writeFileEnsured(path.join(PUBLIC_DIR, "manifest.webmanifest"), JSON.stringify({
+    id: "/",
+    name: settings.site_name,
+    short_name: settings.site_name,
+    start_url: `/${settings.default_lang}/`,
+    scope: "/",
+    display: "standalone",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
+    icons: icons.filter((icon) => icon.sizes !== "180x180")
+  }, null, 2));
 
   const cnameSrc = path.join(ROOT, "CNAME");
   if (fs.existsSync(cnameSrc)) {
@@ -533,6 +607,10 @@ async function build() {
       is_sk: lang === "sk",
       is_en: lang === "en"
     }), { ga_id_attr: escapeHtml(settings.ga_id) });
+    const themeToggle = applyConditionals(themeToggleTpl, {
+      is_sk: lang === "sk",
+      is_en: lang === "en"
+    });
     const cookieSettingsLabel = lang === "sk" ? "Nastavenia cookies" : "Cookie settings";
     const privacyUrl = lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/";
     const privacyLabel = lang === "sk" ? "Ochrana súkromia" : "Privacy notice";
@@ -553,6 +631,8 @@ async function build() {
       domain: settings.domain,
       structured_data: structuredData,
       favicon_link: faviconLink,
+      pwa_head: pwaHead,
+      theme_toggle: themeToggle,
       cookie_consent: cookieConsent,
       cookie_settings_label: cookieSettingsLabel,
       privacy_url: privacyUrl,
@@ -595,6 +675,8 @@ async function build() {
         site_name: settings.site_name,
         domain: settings.domain,
         favicon_link: faviconLink,
+        pwa_head: pwaHead,
+        theme_toggle: themeToggle,
         cookie_consent: cookieConsent,
         cookie_settings_label: cookieSettingsLabel,
         privacy_url: privacyUrl,
@@ -630,6 +712,8 @@ async function build() {
       lang,
       site_name: escapeHtml(settings.site_name),
       favicon_link: faviconLink,
+      pwa_head: pwaHead,
+      theme_toggle: themeToggle,
       email_encoded: encodeHtmlEntities(settings.contact.email),
       privacy_label: privacyLabel,
       privacy_description: escapeHtml(privacyDescription),
@@ -652,6 +736,7 @@ async function build() {
   <meta http-equiv="refresh" content="0; url=/${settings.default_lang}/">
   <link rel="canonical" href="${settings.domain}/${settings.default_lang}/">
   ${faviconLink}
+  ${pwaHead}
   <title>${escapeHtml(settings.site_name)}</title>
 </head>
 <body>
@@ -663,7 +748,9 @@ async function build() {
   const notFoundTpl = fs.readFileSync(path.join(TEMPLATES_DIR, "404.html"), "utf8");
   writeFileEnsured(path.join(PUBLIC_DIR, "404.html"), renderTemplate(notFoundTpl, {
     site_name: escapeHtml(settings.site_name),
-    favicon_link: faviconLink
+    favicon_link: faviconLink,
+    pwa_head: pwaHead,
+    theme_toggle: applyConditionals(themeToggleTpl, { is_sk: false, is_en: true })
   }));
 
   const sitemapUrls = [
@@ -687,6 +774,7 @@ Allow: /
 Sitemap: ${settings.domain}/sitemap.xml
 `;
   writeFileEnsured(path.join(PUBLIC_DIR, "robots.txt"), robotsTxt);
+  await buildOfflineWorker();
 
   console.log(`Build dokončený (${projects.length} projektov -> public/).`);
 }

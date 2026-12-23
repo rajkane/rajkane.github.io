@@ -7,9 +7,25 @@
     --border: #e5e7eb;
     --accent: #0f5298;
     --accent-hover: #0a3869;
+    --link-decoration: rgba(15, 82, 152, 0.35);
+    --error: #a00000;
+    color-scheme: light;
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     --nav-transition: 180ms ease-out;
+}
+
+:root[data-theme="dark"] {
+    --bg: #14191f;
+    --surface: #1d252e;
+    --text: #e8edf2;
+    --muted: #bac5d0;
+    --border: #3a4653;
+    --accent: #93c5fd;
+    --accent-hover: #c9e3ff;
+    --link-decoration: rgba(147, 197, 253, 0.55);
+    --error: #ffaaaa;
+    color-scheme: dark;
 }
 
 * {
@@ -69,6 +85,40 @@ header {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+}
+
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.theme-toggle[hidden],
+.theme-toggle svg[hidden] {
+    display: none;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+    border-color: var(--text);
+}
+
+.theme-toggle svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .menu-toggle {
@@ -360,7 +410,7 @@ a {
     color: var(--accent);
     text-decoration: underline;
     text-underline-offset: 0.2rem;
-    text-decoration-color: rgba(15, 82, 152, 0.35);
+    text-decoration-color: var(--link-decoration);
     overflow-wrap: anywhere;
 }
 
@@ -624,7 +674,7 @@ footer > div:first-child {
     font: inherit;
     cursor: pointer;
 }
-.cookie-error { color: #a00000; }
+.cookie-error { color: var(--error); }
 
 /* Mobile responsive */
 @media (max-width: 48rem) {
@@ -808,6 +858,17 @@ footer > div:first-child {
         padding-right: 1rem;
         padding-top: 1.75rem;
         font-size: 0.95rem;
+    }
+
+    @media (max-width: 24rem) {
+        .header-content,
+        .header-controls {
+            gap: 0.25rem;
+        }
+
+        .lang-btn {
+            padding-inline: 0.4rem;
+        }
     }
 
     header {

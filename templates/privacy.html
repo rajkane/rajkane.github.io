@@ -22,15 +22,20 @@
     <link rel="alternate" hreflang="en" href="{{alt_en_url}}">
     <link rel="alternate" hreflang="x-default" href="{{default_url}}">
     {{favicon_link}}
+    {{pwa_head}}
+    <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
     <header>
         <div class="header-content">
             <a href="/{{lang}}/" class="site-title">{{site_name}}</a>
-            <div class="lang-switcher" role="group" aria-label="Language switcher">
-                <a href="{{alt_sk_url}}" class="lang-btn {{#if is_sk}}is-active{{/if}}" aria-current="{{#if is_sk}}page{{/if}}" aria-label="Slovenčina">SK</a>
-                <a href="{{alt_en_url}}" class="lang-btn {{#if is_en}}is-active{{/if}}" aria-current="{{#if is_en}}page{{/if}}" aria-label="English">EN</a>
+            <div class="header-controls">
+                {{theme_toggle}}
+                <div class="lang-switcher" role="group" aria-label="Language switcher">
+                    <a href="{{alt_sk_url}}" class="lang-btn {{#if is_sk}}is-active{{/if}}" aria-current="{{#if is_sk}}page{{/if}}" aria-label="Slovenčina">SK</a>
+                    <a href="{{alt_en_url}}" class="lang-btn {{#if is_en}}is-active{{/if}}" aria-current="{{#if is_en}}page{{/if}}" aria-label="English">EN</a>
+                </div>
             </div>
         </div>
     </header>
@@ -38,7 +43,7 @@
         <article class="prose project-content">
             {{#if is_sk}}
             <h1>Ochrana súkromia</h1>
-            <p><strong>Posledná aktualizácia:</strong> 21. decembra 2026</p>
+            <p><strong>Posledná aktualizácia:</strong> 23. decembra 2026</p>
             <nav aria-label="Obsah zásad ochrany súkromia">
                 <ol>
                     <li><a href="#controller">Prevádzkovateľ</a></li>
@@ -64,6 +69,8 @@
             </ul>
             <h2 id="consent">4. Súhlas a uchovávanie údajov</h2>
             <p>Voľba súhlasu sa ukladá lokálne v úložisku prehliadača (localStorage), aby si web zapamätal tvoje nastavenie. Platí 180 dní a nejde o analytický cookie. Súhlas môžeš kedykoľvek zmeniť alebo odvolať prostredníctvom tlačidla <strong>Nastavenia cookies</strong> v pätičke stránky.</p>
+            <p>Na čítanie bez internetu si prehliadač ukladá kópiu stránok a súborov webu do svojej vyrovnávacej pamäte. Túto kópiu môžeš odstrániť vymazaním údajov webu v nastaveniach prehliadača.</p>
+            <p>Ak prepneš svetlý alebo tmavý režim, tvoja voľba sa uloží v prehliadači, aby zostala zachovaná pri ďalšej návšteve.</p>
             <p>Doba uchovávania používateľských a udalostných údajov v Google Analytics je nastavená na 14 mesiacov. Niektoré agregované prehľady sa môžu riadiť odlišnými pravidlami.</p>
             <p>Podrobnosti: <a href="https://support.google.com/analytics/answer/7667196">Uchovávanie údajov v Google Analytics</a>.</p>
             <h2 id="recipients">5. Príjemcovia a prenos údajov</h2>
@@ -73,7 +80,7 @@
             {{/if}}
             {{#if is_en}}
             <h1>Privacy Notice</h1>
-            <p><strong>Last updated:</strong> 21 December 2026</p>
+            <p><strong>Last updated:</strong> 23 December 2026</p>
             <nav aria-label="Privacy notice contents">
                 <ol>
                     <li><a href="#controller">Data Controller</a></li>
@@ -99,6 +106,8 @@
             </ul>
             <h2 id="consent">4. Consent and Data Retention</h2>
             <p>Your consent choice is stored in your browser's local storage (localStorage) so the website can remember your setting. The choice is valid for 180 days and is not an analytics cookie. You can change or withdraw your consent at any time using the <strong>Cookie settings</strong> button in the website footer.</p>
+            <p>For offline reading, your browser stores a copy of the website's pages and files in its cache. You can remove this copy by clearing the website's data in your browser settings.</p>
+            <p>If you switch between light and dark mode, your choice is stored in your browser for future visits.</p>
             <p>The retention period for user and event data in Google Analytics is set to 14 months. Some aggregated reports may be subject to different rules.</p>
             <p>Further information: <a href="https://support.google.com/analytics/answer/7667196">Google Analytics data retention</a>.</p>
             <h2 id="recipients">5. Recipients and Data Transfers</h2>

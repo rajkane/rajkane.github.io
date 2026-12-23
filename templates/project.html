@@ -36,6 +36,8 @@
     <meta name="twitter:title" content="{{project_title}} — {{site_name}}">
     <meta name="twitter:description" content="{{project_summary}}">
     {{favicon_link}}
+    {{pwa_head}}
+    <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/katex.min.css">
     <script src="/js/project.js"
@@ -49,6 +51,7 @@
         <div class="header-content">
             <a href="/{{lang}}/" class="site-title">{{site_name}}</a>
             <div class="header-controls">
+                {{theme_toggle}}
                 <div class="lang-switcher" role="group" aria-label="Language switcher">
                     <a href="{{alt_sk_url}}" class="lang-btn {{#if is_sk}}is-active{{/if}}" aria-current="{{#if is_sk}}page{{/if}}" aria-label="Slovenčina">SK</a>
                     <a href="{{alt_en_url}}" class="lang-btn {{#if is_en}}is-active{{/if}}" aria-current="{{#if is_en}}page{{/if}}" aria-label="English">EN</a>

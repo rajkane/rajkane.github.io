@@ -40,6 +40,8 @@ test("home and project pages allow Google Analytics without inline executable sc
       assert.ok(html.includes('src="/js/analytics.js" data-ga-id="'));
       assert.ok(html.includes('data-cookie-choice="accepted"'));
       assert.ok(html.includes('data-cookie-choice="rejected"'));
+      assert.match(html, /<script src="\/js\/theme\.js"><\/script>/);
+      assert.match(html, /data-theme-toggle/);
       assert.ok(html.includes(`href="${lang === "sk" ? "/sk/ochrana-sukromia/" : "/en/privacy/"}"`));
       const settingsLabel = lang === "sk" ? "Nastavenia cookies" : "Cookie settings";
       assert.ok(html.includes(`data-cookie-settings aria-label="${settingsLabel}" title="${settingsLabel}"`));
@@ -89,7 +91,7 @@ test("home and project pages allow Google Analytics without inline executable sc
     assert.match(html, /14 (?:mesiacov|months)/);
     assert.match(html, /https:\/\/business\.safety\.google\/adsdatatransfers\//);
     assert.match(html, /https:\/\/docs\.github\.com\/en\/site-policy\/privacy-policies\/github-data-protection-agreement/);
-    assert.match(html, /(?:21\. decembra|21 December) 2026/);
+    assert.match(html, /(?:23\. decembra|23 December) 2026/);
     assert.match(html, /localStorage/);
     for (const section of ["controller", "hosting", "analytics", "consent", "recipients", "rights"]) {
       assert.ok(html.includes(`href="#${section}"`));
