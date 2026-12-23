@@ -109,6 +109,6 @@ contact:
 featured_projects:
   - meteor-station
 favicon: /images/favicon.png
-social_image: ""
+social_image: /images/default_preview.jpg
 default_lang: en
 ga_id: G-MGZHL0WMBS
