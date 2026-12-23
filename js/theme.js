@@ -20,8 +20,8 @@
         const label = theme === "dark" ? button.dataset.labelLight : button.dataset.labelDark;
         button.setAttribute("aria-label", label);
         button.title = label;
-        button.querySelector("[data-theme-moon]").hidden = theme === "dark";
-        button.querySelector("[data-theme-sun]").hidden = theme !== "dark";
+        button.querySelector("[data-theme-moon]").toggleAttribute("hidden", theme === "dark");
+        button.querySelector("[data-theme-sun]").toggleAttribute("hidden", theme !== "dark");
         button.hidden = false;
     }
 

@@ -11,8 +11,18 @@ const { code } = await transform(fs.readFileSync("js/theme.js", "utf8"), {
 
 function run({ saved = null, dark = false, failWrite = false } = {}) {
   const savedValues = new Map(saved ? [["site-theme", saved]] : []);
-  const moon = { hidden: false };
-  const sun = { hidden: true };
+  const icon = (initiallyHidden) => {
+    const attributes = new Set(initiallyHidden ? ["hidden"] : []);
+    return {
+      toggleAttribute(name, enabled) {
+        if (enabled) attributes.add(name);
+        else attributes.delete(name);
+      },
+      hasAttribute(name) { return attributes.has(name); }
+    };
+  };
+  const moon = icon(false);
+  const sun = icon(true);
   const button = {
     dataset: { labelDark: "Dark", labelLight: "Light", saveError: "Cannot save" },
     hidden: true,
@@ -47,7 +57,7 @@ function run({ saved = null, dark = false, failWrite = false } = {}) {
   };
   vm.runInNewContext(code, { document, window, localStorage, console: { error() {} } });
   ready();
-  return { root, button, color, system, window, savedValues, messages };
+  return { root, button, color, system, window, savedValues, messages, moon, sun };
 }
 
 test("theme follows the system until a visitor chooses and then persists", () => {
@@ -55,11 +65,17 @@ test("theme follows the system until a visitor chooses and then persists", () =>
   assert.equal(state.root.dataset.theme, "dark");
   assert.equal(state.button["aria-label"], "Light");
   assert.equal(state.color.value, "#14191f");
+  assert.equal(state.moon.hasAttribute("hidden"), true);
+  assert.equal(state.sun.hasAttribute("hidden"), false);
   state.system.matches = false;
   state.system.change();
   assert.equal(state.root.dataset.theme, "light");
+  assert.equal(state.moon.hasAttribute("hidden"), false);
+  assert.equal(state.sun.hasAttribute("hidden"), true);
   state.button.click();
   assert.equal(state.root.dataset.theme, "dark");
+  assert.equal(state.moon.hasAttribute("hidden"), true);
+  assert.equal(state.sun.hasAttribute("hidden"), false);
   assert.equal(state.savedValues.get("site-theme"), "dark");
   state.system.matches = true;
   state.system.change();
@@ -69,6 +85,8 @@ test("theme follows the system until a visitor chooses and then persists", () =>
   assert.equal(run({ saved: state.savedValues.get("site-theme") }).root.dataset.theme, "dark");
   state.window.storage({ key: "site-theme", newValue: "light" });
   assert.equal(state.root.dataset.theme, "light");
+  assert.equal(state.moon.hasAttribute("hidden"), false);
+  assert.equal(state.sun.hasAttribute("hidden"), true);
 });
 
 test("theme reports when the preference cannot be saved", () => {
