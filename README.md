@@ -88,9 +88,9 @@ Náhľadový obrázok alebo pri vkladaní obrázka do textu. Ukladajú sa do
 ich publikuje pod `/images/`, takže rovnaké odkazy fungujú na slovenskej aj
 anglickej stránke.
 Staršie obrázky projektu v jeho podpriečinku `images/` zostávajú podporované.
-V obsahu detailu projektu sa prvý Markdown obrázok načíta hneď a ďalšie
-obrázky odložene. Obrázky sa vycentrujú a zmenšia podľa šírky obsahu bez
-zmeny pomeru strán. Build vytvára optimalizované WebP verzie pre web a JPEG
+V obsahu detailu projektu sa prvý Markdown obrázok načíta hneď s vyššou
+prioritou a ďalšie obrázky odložene. Obrázky sa vycentrujú a zmenšia podľa
+šírky obsahu bez zmeny pomeru strán. Build vytvára optimalizované WebP verzie pre web a JPEG
 verzie pre sociálne náhľady z JPG, PNG a WebP obrázkov v `content/uploads/`;
 pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximálnu
 šírku 1200 px; náhľady projektov majú navyše 600 px variant a používajú

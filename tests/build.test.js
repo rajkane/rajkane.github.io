@@ -119,7 +119,7 @@ test("CMS projects and uploaded images are published in both languages", async (
       path.join(dir, "public", lang, projectPath, "meteor-station/index.html"),
       "utf8"
     );
-    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)"><img loading="eager" decoding="async" src="([^"]+)"[^>]*alt="[^"]+">/);
+    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)"><img loading="eager" fetchpriority="high" decoding="async" src="([^"]+)"[^>]*alt="[^"]+">/);
     assert.ok(image, `${lang} article should render its CMS image`);
     assert.ok(fs.existsSync(path.join(dir, "public", image[1])));
     assert.ok(fs.existsSync(path.join(dir, "public", image[2])));
@@ -232,9 +232,9 @@ test("CMS projects and uploaded images are published in both languages", async (
     const newHtml = fs.readFileSync(path.join(base, "new-project/index.html"), "utf8");
     assert.ok(html.includes(title));
     assert.ok(html.includes(text));
-    assert.match(html, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
+    assert.match(html, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" fetchpriority="high" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
     assert.match(html, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="80" height="40" alt="Druhý obrázok">/);
-    assert.match(newHtml, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
+    assert.match(newHtml, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" fetchpriority="high" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
     assert.match(newHtml, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="80" height="40" alt="Druhý obrázok">/);
     assert.match(html, /<meta property="og:image" content="https:\/\/dtorac\.dev\/images\/_optimized\/[a-f0-9]+\.jpg">/);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);

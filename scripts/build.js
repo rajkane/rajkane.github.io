@@ -391,7 +391,7 @@ function loadProjects(highlighter, imageVariants) {
       return `<div class="table-scroll" role="region" aria-label="${label}" tabindex="0">${Renderer.prototype.table.call(this, token)}</div>`;
     };
     renderer.image = function (token) {
-      const loading = imageCount++ === 0 ? "eager" : "lazy";
+      const loading = imageCount++ === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
       let html = Renderer.prototype.image.call(this, token);
       const variants = getUploadedImageVariants(token.href, imageVariants);
       if (variants) {
@@ -401,7 +401,7 @@ function loadProjects(highlighter, imageVariants) {
         );
       }
 
-      html = html.replace("<img ", `<img loading="${loading}" decoding="async" `);
+      html = html.replace("<img ", `<img ${loading} decoding="async" `);
       return variants
         ? `<picture class="project-image"><source type="image/webp" srcset="${variants.webp}">${html}</picture>`
         : html;
