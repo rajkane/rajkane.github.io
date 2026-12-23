@@ -18,6 +18,7 @@ summary_en: >-
   Sun, Moon, planets, and stars for any location on Earth, including rise and
   set tables, monthly astronomical events, time controls, and offline app
   installation support (PWA).
+tags: Astronomy Engine · PWA · Sky Map · Web App
 categories:
   - astro
   - sw
