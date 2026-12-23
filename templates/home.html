@@ -59,8 +59,8 @@
         <nav class="main-nav" id="mainNav" aria-label="{{i18n.nav_aria_label}}">
             <ul class="nav-list">
                 <li><a href="#o-mne">{{i18n.nav_about}}</a></li>
-                <li><a href="#praca">{{i18n.nav_work}}</a></li>
                 <li><a href="#projekty">{{i18n.nav_projects}}</a></li>
+                <li><a href="#praca">{{i18n.nav_work}}</a></li>
                 <li><a href="#kontakt">{{i18n.nav_contact}}</a></li>
             </ul>
         </nav>
@@ -70,12 +70,6 @@
         <section id="o-mne" class="prose">
             <h1>{{i18n.about_h1}}</h1>
             <p>{{i18n.about_p1}}</p>
-        </section>
-
-        <section id="praca" class="prose">
-            <h2>{{i18n.work_h2}}</h2>
-            <p>{{i18n.work_p1}}</p>
-            <p>{{i18n.work_p2}}</p>
         </section>
 
         <section id="projekty">
@@ -96,6 +90,12 @@
             <ul class="project-list" id="projectList">
                 {{projects_html}}
             </ul>
+        </section>
+
+        <section id="praca" class="prose">
+            <h2>{{i18n.work_h2}}</h2>
+            <p>{{i18n.work_p1}}</p>
+            <p>{{i18n.work_p2}}</p>
         </section>
 
         <section id="kontakt">

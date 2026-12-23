@@ -101,6 +101,12 @@ test("CMS projects and uploaded images are published in both languages", async (
     const about = home.match(/<section id="o-mne"[\s\S]*?<\/section>/)?.[0];
     const contact = home.match(/<section id="kontakt"[\s\S]*?<\/section>/)?.[0];
     assert.ok(about && contact);
+    const navigation = home.match(/<nav class="main-nav"[\s\S]*?<\/nav>/)?.[0];
+    assert.ok(navigation);
+    assert.deepEqual([...navigation.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]),
+      ["o-mne", "projekty", "praca", "kontakt"]);
+    assert.deepEqual([...home.matchAll(/<section id="(o-mne|projekty|praca|kontakt)"/g)].map((match) => match[1]),
+      ["o-mne", "projekty", "praca", "kontakt"]);
     assert.doesNotMatch(about, /class="subtitle"/);
     assert.doesNotMatch(home, /mimo-prace|Outside work|Mimo práce/);
     assert.doesNotMatch(contact, /Hlohovec, (?:Slovensko|Slovakia)/);
