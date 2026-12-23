@@ -21,7 +21,6 @@ summary_en: >-
 categories:
   - astro
   - sw
-featured: false
 order: 2
 external_url: https://hvezdaren.org/atlas/
 body_sk: >-

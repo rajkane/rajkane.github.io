@@ -19,7 +19,6 @@ categories:
   - astro
   - hw
   - sw
-featured: true
 order: 1
 external_url: https://github.com/rajkane/meteor-collector
 body_sk: >-

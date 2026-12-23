@@ -69,12 +69,8 @@ function updateProjectsView() {
 
     if (toggleMoreBtn) {
         toggleMoreBtn.setAttribute("aria-expanded", String(isExpanded));
-        if (matchingRows.length <= 4) {
-            toggleMoreBtn.style.display = "none";
-        } else {
-            toggleMoreBtn.style.display = "inline";
-            toggleMoreBtn.textContent = isExpanded ? str.showLess : str.showMore;
-        }
+        toggleMoreBtn.hidden = matchingRows.length <= 4;
+        toggleMoreBtn.textContent = isExpanded ? str.showLess : str.showMore;
     }
 
     if (statusEl) {

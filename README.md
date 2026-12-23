@@ -59,6 +59,13 @@ je teraz v rovnakej kolekcii ako jeden súbor
 Pri náhľadovom obrázku možno zadať alternatívny text v slovenčine aj angličtine;
 ak sa nevyplní, použije sa názov projektu v danom jazyku.
 
+V CMS v **Nastaveniach webu → Zvýraznené projekty** možno vybrať najviac štyri
+projekty. Zobrazia sa pred ostatnými podľa poľa Poradie; pôvodné čísla projektov
+sa zachovajú. Pri filtrovaní kategórie platí rovnaké pravidlo. Ak výsledkov
+presiahne štyri, ostatné sprístupní tlačidlo pod zoznamom. Pred odstránením
+alebo premenovaním zvýrazneného projektu ho treba z výberu odstrániť, inak build
+nahlási neplatný odkaz.
+
 Pri novom projekte možno v CMS ručne vyplniť voliteľné polia URL projektu
 (SK) a URL projektu (EN), napríklad `novy-projekt` a `new-project`. Používaj
 malé písmená bez diakritiky, číslice a pomlčky medzi slovami. Prázdne pole

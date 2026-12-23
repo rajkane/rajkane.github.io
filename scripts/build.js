@@ -443,7 +443,6 @@ function loadProjects(highlighter, imageVariants) {
         slug,
         slugs,
         order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
-        featured: Boolean(meta.featured),
         categories: Array.isArray(meta.categories) ? meta.categories : [],
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
@@ -476,7 +475,6 @@ function loadProjects(highlighter, imageVariants) {
         slug,
         slugs: projectSlugs(meta, slug),
         order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
-        featured: Boolean(meta.featured),
         categories: Array.isArray(meta.categories) ? meta.categories : [],
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
@@ -515,12 +513,14 @@ function loadProjects(highlighter, imageVariants) {
   return projects;
 }
 
-function renderProjectRows(projects, lang, detailLabel, imageVariants) {
+function renderProjectRows(projects, featuredProjects, lang, detailLabel, imageVariants) {
+  const featured = new Set(featuredProjects);
   return projects
-    .map((p, idx) => {
-      const num = String(idx + 1).padStart(2, "0");
+    .map((project, index) => ({ project, number: index + 1 }))
+    .sort((a, b) => Number(featured.has(b.project.slug)) - Number(featured.has(a.project.slug)) || a.number - b.number)
+    .map(({ project: p, number }) => {
+      const num = String(number).padStart(2, "0");
       const catsAttr = escapeHtml(p.categories.join(" "));
-      const collapsedClass = !p.featured && idx >= 4 ? " is-collapsed" : "";
       const detailHref = projectPath(p, lang);
       const previewVariants = getUploadedImageVariants(p.previewImage, imageVariants);
       const previewAlt = escapeHtml(p.previewAlt[lang]);
@@ -548,7 +548,7 @@ function renderProjectRows(projects, lang, detailLabel, imageVariants) {
         : "";
 
       return `
-                <li class="project-row${collapsedClass}${previewImageHtml ? " has-preview" : ""}" data-cat="${catsAttr}">
+                <li class="project-row${previewImageHtml ? " has-preview" : ""}" data-cat="${catsAttr}">
                     <span class="line-num">${num}</span>
                     <div class="project-meta">
                         <a href="${detailHref}" class="project-title">${escapeHtml(p.title[lang])}</a>
@@ -620,6 +620,12 @@ async function build() {
   }
 
   const projects = loadProjects(highlighter, imageVariants);
+  const featuredProjects = settings.featured_projects ?? [];
+  if (!Array.isArray(featuredProjects) || featuredProjects.length > 4 ||
+      featuredProjects.some((slug) => typeof slug !== "string" || !projects.some((project) => project.slug === slug)) ||
+      new Set(featuredProjects).size !== featuredProjects.length) {
+    throw new Error("Invalid featured_projects in content/settings.yml: select up to four distinct existing projects");
+  }
 
   for (const lang of ["sk", "en"]) {
     const i18n = settings.i18n[lang];
@@ -643,7 +649,7 @@ async function build() {
       ? "Informácie o ochrane súkromia, spracúvaní údajov a používaní cookies na tomto webe."
       : "Information about privacy, data processing, and the use of cookies on this website.";
 
-    const projectsHtml = renderProjectRows(projects, lang, i18n.project_detail_link, imageVariants);
+    const projectsHtml = renderProjectRows(projects, featuredProjects, lang, i18n.project_detail_link, imageVariants);
 
     let html = applyConditionals(homeTpl, {
       is_sk: lang === "sk",

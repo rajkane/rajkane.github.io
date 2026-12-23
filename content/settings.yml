@@ -106,6 +106,8 @@ contact:
   email: daniel.torac@gmail.com
   github: https://github.com/rajkane
   observatory: https://hvezdaren.org
+featured_projects:
+  - meteor-station
 favicon: /images/favicon.png
 social_image: ""
 default_lang: en

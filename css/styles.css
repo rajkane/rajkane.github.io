@@ -460,6 +460,8 @@ a:hover {
     background: none;
     color: var(--accent);
     border: none;
+    margin-top: 1rem;
+    padding: 0;
     font-family: var(--font-mono);
     font-size: 0.82rem;
     cursor: pointer;

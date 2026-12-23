@@ -125,6 +125,17 @@ content:
           - name: observatory
             label: Hvezdáreň URL
             type: string
+      - name: featured_projects
+        label: Zvýraznené projekty
+        type: reference
+        description: "Vyber najviac štyri projekty. Zobrazia sa pred ostatnými podľa poľa Poradie."
+        options:
+          collection: projects
+          multiple: true
+          max: 4
+          value: "{basename}"
+          label: "{fields.title_sk}"
+          search: title_sk
       - name: favicon
         label: Favicon
         type: image
@@ -156,7 +167,6 @@ content:
       fields:
         - title_sk
         - order
-        - featured
     fields:
       - name: title_sk
         label: Názov (SK)
@@ -209,9 +219,6 @@ content:
             - astro
             - sw
             - hw
-      - name: featured
-        label: Zvýraznený projekt
-        type: boolean
       - name: order
         label: Poradie
         type: number

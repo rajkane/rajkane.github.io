@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { test } from "node:test";
+import vm from "node:vm";
+import * as yaml from "js-yaml";
+
+test("featured projects, filtering, expansion and footer navigation", (t) => {
+  const root = process.cwd();
+  const config = yaml.load(fs.readFileSync(path.join(root, ".pages.yml"), "utf8"));
+  const field = config.content.find((item) => item.name === "settings").fields
+    .find((item) => item.name === "featured_projects");
+  assert.equal(field.type, "reference");
+  assert.deepEqual(field.options, {
+    collection: "projects", multiple: true, max: 4, value: "{basename}",
+    label: "{fields.title_sk}", search: "title_sk"
+  });
+  assert.equal(config.content.find((item) => item.name === "projects").fields
+    .some((item) => item.name === "featured"), false);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "project-list-test-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const name of ["content", "scripts", "templates", "css", "js", "CNAME"]) {
+    fs.cpSync(path.join(root, name), path.join(dir, name), { recursive: true });
+  }
+  fs.symlinkSync(path.join(root, "node_modules"), path.join(dir, "node_modules"));
+  for (const name of ["meteor-station.md", "interaktivny-atlas-oblohy.md"]) {
+    fs.rmSync(path.join(dir, "content/projects", name));
+  }
+  for (let i = 1; i <= 6; i++) {
+    const meta = {
+      title_sk: `Projekt ${i}`, title_en: `Project ${i}`, order: i,
+      categories: [i === 4 ? "astro" : "sw"]
+    };
+    fs.writeFileSync(path.join(dir, `content/projects/project-${i}.md`), `---\n${yaml.dump(meta)}---\n`);
+  }
+  const settingsPath = path.join(dir, "content/settings.yml");
+  const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
+  settings.favicon = "";
+  const build = (featured) => {
+    settings.featured_projects = featured;
+    fs.writeFileSync(settingsPath, yaml.dump(settings));
+    return spawnSync(process.execPath, ["scripts/build.js"], { cwd: dir, encoding: "utf8" });
+  };
+  const readRows = (lang) => {
+    const html = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    const list = html.match(/<ul class="project-list" id="projectList">([\s\S]*?)<\/ul>/)?.[1];
+    assert.ok(list);
+    const rows = [...list.matchAll(/<li class="([^"]*)" data-cat="([^"]*)">\s*<span class="line-num">(\d+)<\/span>/g)]
+      .map((match) => ({ classes: match[1], categories: match[2], number: match[3] }));
+    assert.match(html, /<body id="top">/);
+    assert.match(html, lang === "sk" ? /href="#top">Späť na začiatok ↑/ : /href="#top">Back to top ↑/);
+    assert.match(html, /<\/ul>\s*<button type="button" class="expand-btn" id="toggleMoreProjects" aria-controls="projectList" aria-expanded="false" hidden>/);
+    assert.ok(rows.every((row) => !row.classes.includes("is-collapsed")));
+    return rows;
+  };
+
+  let result = build(["project-5"]);
+  assert.equal(result.status, 0, result.stderr);
+  for (const lang of ["sk", "en"]) {
+    assert.deepEqual(readRows(lang).map((row) => row.number), ["05", "01", "02", "03", "04", "06"]);
+  }
+  const rows = readRows("en").map((row) => {
+    const classes = new Set(row.classes.split(" "));
+    return {
+      number: row.number,
+      classList: {
+        toggle(name, active) { if (active) classes.add(name); else classes.delete(name); },
+        contains(name) { return classes.has(name); }
+      },
+      getAttribute(name) { return name === "data-cat" ? row.categories : null; }
+    };
+  });
+  function button(filter) {
+    return {
+      hidden: true, textContent: "", attributes: {}, listeners: {},
+      classList: { add() {}, remove() {} },
+      setAttribute(name, value) { this.attributes[name] = value; },
+      getAttribute(name) { return name === "data-filter" ? filter : null; },
+      addEventListener(name, listener) { this.listeners[name] = listener; }
+    };
+  }
+  const toggle = button();
+  const all = button("all");
+  const sw = button("sw");
+  const astro = button("astro");
+  const hw = button("hw");
+  const status = {};
+  let ready;
+  const document = {
+    currentScript: { dataset: { showMore: "Show all", showLess: "Collapse",
+      statusTemplate: "Showing {visible} of {total} projects" } },
+    getElementById(id) { return { toggleMoreProjects: toggle, projectsStatus: status }[id] || null; },
+    querySelector() { return null; },
+    querySelectorAll(selector) {
+      return selector === "#projectList .project-row" ? rows : [all, sw, astro, hw];
+    },
+    addEventListener(_name, listener) { ready = listener; }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(dir, "public/js/app.js"), "utf8"), { document });
+  ready();
+  const visible = () => rows.filter((row) =>
+    !row.classList.contains("is-collapsed") && !row.classList.contains("is-hidden-by-filter"))
+    .map((row) => row.number);
+  assert.deepEqual(visible(), ["05", "01", "02", "03"]);
+  assert.equal(toggle.hidden, false);
+  assert.equal(status.textContent, "Showing 4 of 6 projects");
+  toggle.listeners.click();
+  assert.deepEqual(visible(), ["05", "01", "02", "03", "04", "06"]);
+  assert.equal(toggle.textContent, "Collapse");
+  assert.equal(toggle.attributes["aria-expanded"], "true");
+  toggle.listeners.click();
+  sw.listeners.click();
+  assert.deepEqual(visible(), ["05", "01", "02", "03"]);
+  assert.equal(status.textContent, "Showing 4 of 5 projects");
+  toggle.listeners.click();
+  assert.deepEqual(visible(), ["05", "01", "02", "03", "06"]);
+  astro.listeners.click();
+  assert.deepEqual(visible(), ["04"]);
+  assert.equal(toggle.hidden, true);
+  hw.listeners.click();
+  assert.deepEqual(visible(), []);
+  assert.equal(toggle.hidden, true);
+
+  result = build(["project-6", "project-5", "project-4", "project-2"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readRows("en").map((row) => row.number), ["02", "04", "05", "06", "01", "03"]);
+  result = build([]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readRows("en").map((row) => row.number), ["01", "02", "03", "04", "05", "06"]);
+  for (const invalid of [
+    ["project-1", "project-2", "project-3", "project-4", "project-5"],
+    ["project-1", "project-1"], ["missing-project"]
+  ]) {
+    result = build(invalid);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Invalid featured_projects/);
+  }
+});
