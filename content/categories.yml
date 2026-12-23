@@ -1,0 +1,9 @@
+- id: astro
+  name_sk: Astronómia
+  name_en: Astronomy
+- id: sw
+  name_sk: Softvér
+  name_en: Software
+- id: hw
+  name_sk: Hardvér
+  name_en: Hardware

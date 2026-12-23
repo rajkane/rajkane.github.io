@@ -59,7 +59,7 @@ export function selectChangedUrls({ changedFiles, allUrls, projectsById }) {
   });
   const selected = new Set(globalChange ? allUrls : []);
   for (const file of changedFiles) {
-    if (file === "templates/home.html") {
+    if (file === "templates/home.html" || file === "content/categories.yml") {
       homeUrls.forEach((url) => selected.add(url));
       continue;
     }

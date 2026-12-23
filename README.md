@@ -59,6 +59,13 @@ je teraz v rovnakej kolekcii ako jeden súbor
 Pri náhľadovom obrázku možno zadať alternatívny text v slovenčine aj angličtine;
 ak sa nevyplní, použije sa názov projektu v danom jazyku.
 
+Kategórie možno spravovať v samostatnej položke **Kategórie** v CMS. Každá má
+jedinečný identifikátor a názov v slovenčine aj angličtine. Pri projekte sa
+vyberajú z tohto zoznamu; filtre na úvodnej stránke sa vytvoria automaticky
+v poradí kategórií v CMS. Identifikátor používanej kategórie nemeň a pred jej
+odstránením ju odober zo všetkých projektov. Inak build nahlási neplatnú
+kategóriu a web sa nenasadí.
+
 V CMS v **Nastaveniach webu → Zvýraznené projekty** možno vybrať najviac štyri
 projekty. Zobrazia sa pred ostatnými podľa poľa Poradie; pôvodné čísla projektov
 sa zachovajú. Pri filtrovaní kategórie platí rovnaké pravidlo. Ak výsledkov

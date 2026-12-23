@@ -19,6 +19,18 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   });
   assert.equal(config.content.find((item) => item.name === "projects").fields
     .some((item) => item.name === "featured"), false);
+  const categoriesConfig = config.content.find((item) => item.name === "categories");
+  assert.equal(categoriesConfig.type, "file");
+  assert.equal(categoriesConfig.list, true);
+  const categoryField = config.content.find((item) => item.name === "projects").fields
+    .find((item) => item.name === "categories");
+  assert.equal(categoryField.type, "reference");
+  assert.deepEqual(categoryField.options, {
+    collection: "categories", multiple: true, value: "{id}", label: "{name_sk}", search: "name_sk"
+  });
+  const idPattern = new RegExp(categoriesConfig.fields.find((item) => item.name === "id").pattern.regex);
+  assert.ok(idPattern.test("robotika-2"));
+  assert.ok(!idPattern.test("all") && !idPattern.test("dve slova"));
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "project-list-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -29,10 +41,14 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   for (const name of ["meteor-station.md", "interaktivny-atlas-oblohy.md"]) {
     fs.rmSync(path.join(dir, "content/projects", name));
   }
+  const categoriesPath = path.join(dir, "content/categories.yml");
+  const categories = yaml.load(fs.readFileSync(categoriesPath, "utf8"));
+  categories.push({ id: "robotika", name_sk: "Robotika a AI", name_en: "Robotics & AI" });
+  fs.writeFileSync(categoriesPath, yaml.dump(categories));
   for (let i = 1; i <= 6; i++) {
     const meta = {
       title_sk: `Projekt ${i}`, title_en: `Project ${i}`, order: i,
-      categories: [i === 4 ? "astro" : "sw"]
+      categories: [i === 4 ? "astro" : "sw", ...(i === 5 ? ["robotika"] : [])]
     };
     fs.writeFileSync(path.join(dir, `content/projects/project-${i}.md`), `---\n${yaml.dump(meta)}---\n`);
   }
@@ -61,6 +77,10 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   assert.equal(result.status, 0, result.stderr);
   for (const lang of ["sk", "en"]) {
     assert.deepEqual(readRows(lang).map((row) => row.number), ["05", "01", "02", "03", "04", "06"]);
+    const home = fs.readFileSync(path.join(dir, "public", lang, "index.html"), "utf8");
+    const label = lang === "sk" ? "Robotika a AI" : "Robotics &amp; AI";
+    assert.ok(home.includes(`data-filter="robotika" aria-pressed="false">${label}</button>`));
+    assert.ok(home.includes(lang === "sk" ? ">Astronómia</button>" : ">Astronomy</button>"));
   }
   const rows = readRows("en").map((row) => {
     const classes = new Set(row.classes.split(" "));
@@ -87,6 +107,7 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   const sw = button("sw");
   const astro = button("astro");
   const hw = button("hw");
+  const robotika = button("robotika");
   const status = {};
   let ready;
   const document = {
@@ -95,7 +116,7 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
     getElementById(id) { return { toggleMoreProjects: toggle, projectsStatus: status }[id] || null; },
     querySelector() { return null; },
     querySelectorAll(selector) {
-      return selector === "#projectList .project-row" ? rows : [all, sw, astro, hw];
+      return selector === "#projectList .project-row" ? rows : [all, sw, astro, hw, robotika];
     },
     addEventListener(_name, listener) { ready = listener; }
   };
@@ -123,6 +144,9 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
   hw.listeners.click();
   assert.deepEqual(visible(), []);
   assert.equal(toggle.hidden, true);
+  robotika.listeners.click();
+  assert.deepEqual(visible(), ["05"]);
+  assert.equal(toggle.hidden, true);
 
   result = build(["project-6", "project-5", "project-4", "project-2"]);
   assert.equal(result.status, 0, result.stderr);
@@ -138,4 +162,18 @@ test("featured projects, filtering, expansion and footer navigation", (t) => {
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /Invalid featured_projects/);
   }
+  for (const invalid of [
+    [...categories, categories[0]],
+    [...categories, { id: "all", name_sk: "Všetky", name_en: "All" }],
+    [...categories, { id: "missing-name", name_sk: "Bez názvu", name_en: "" }]
+  ]) {
+    fs.writeFileSync(categoriesPath, yaml.dump(invalid));
+    result = build([]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Invalid category/);
+  }
+  fs.writeFileSync(categoriesPath, yaml.dump(categories.filter((item) => item.id !== "robotika")));
+  result = build([]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Unknown category "robotika" for project "project-5"/);
 });

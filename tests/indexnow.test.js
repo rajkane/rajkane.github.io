@@ -53,6 +53,13 @@ test("site-wide content changes select the sitemap URLs", () => {
   );
 });
 
+test("category changes select both home pages", () => {
+  assert.deepEqual(
+    selectUrls({ submitAll: false, changedFiles: ["content/categories.yml"], allUrls, projectsById: {} }),
+    homeUrls
+  );
+});
+
 test("removed projects are announced even though they are no longer in the sitemap", () => {
   const removedProjectUrls = [
     "https://dtorac.dev/sk/projekty/removed-project/",

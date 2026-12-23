@@ -342,6 +342,32 @@ function projectPath(project, lang) {
     : `/en/projects/${project.slugs.en}/`;
 }
 
+function loadCategories() {
+  const categories = yaml.load(fs.readFileSync(path.join(CONTENT_DIR, "categories.yml"), "utf8"));
+  if (!Array.isArray(categories)) {
+    throw new Error("Invalid content/categories.yml: expected a list of categories");
+  }
+  const ids = new Set();
+  for (const category of categories) {
+    if (!category || typeof category.id !== "string" ||
+        !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(category.id) ||
+        category.id === "all" || ids.has(category.id) ||
+        ["name_sk", "name_en"].some((key) => typeof category[key] !== "string" || !category[key].trim())) {
+      throw new Error(`Invalid category in content/categories.yml: ${JSON.stringify(category)}`);
+    }
+    ids.add(category.id);
+  }
+  return categories;
+}
+
+function projectCategories(meta, slug) {
+  if (meta.categories == null) return [];
+  if (!Array.isArray(meta.categories) || meta.categories.some((category) => typeof category !== "string")) {
+    throw new Error(`Invalid categories for project "${slug}": expected a list of category IDs`);
+  }
+  return meta.categories;
+}
+
 function loadProjects(highlighter, imageVariants) {
   if (!fs.existsSync(PROJECTS_DIR)) return [];
   const entries = fs.readdirSync(PROJECTS_DIR, { withFileTypes: true });
@@ -443,7 +469,7 @@ function loadProjects(highlighter, imageVariants) {
         slug,
         slugs,
         order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
-        categories: Array.isArray(meta.categories) ? meta.categories : [],
+        categories: projectCategories(meta, slug),
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
         previewImage: meta.preview_image || "",
@@ -475,7 +501,7 @@ function loadProjects(highlighter, imageVariants) {
         slug,
         slugs: projectSlugs(meta, slug),
         order: Number.isFinite(Number(meta.order)) ? Number(meta.order) : 999,
-        categories: Array.isArray(meta.categories) ? meta.categories : [],
+        categories: projectCategories(meta, slug),
         tags: meta.tags || "",
         externalUrl: meta.external_url || "",
         previewImage: meta.preview_image || "",
@@ -619,7 +645,16 @@ async function build() {
     fs.copyFileSync(cnameSrc, path.join(PUBLIC_DIR, "CNAME"));
   }
 
+  const categories = loadCategories();
   const projects = loadProjects(highlighter, imageVariants);
+  const categoryIds = new Set(categories.map((category) => category.id));
+  for (const project of projects) {
+    for (const id of project.categories) {
+      if (!categoryIds.has(id)) {
+        throw new Error(`Unknown category "${id}" for project "${project.slug}" in content/categories.yml`);
+      }
+    }
+  }
   const featuredProjects = settings.featured_projects ?? [];
   if (!Array.isArray(featuredProjects) || featuredProjects.length > 4 ||
       featuredProjects.some((slug) => typeof slug !== "string" || !projects.some((project) => project.slug === slug)) ||
@@ -684,6 +719,9 @@ async function build() {
         ["menu_open", "menu_close", "show_more", "show_less", "projects_shown_status"]
           .map((key) => [key, escapeHtml(i18n[key])])
       ),
+      category_filters: categories.map((category) =>
+        `<button type="button" class="filter-btn" data-filter="${escapeHtml(category.id)}" aria-pressed="false">${escapeHtml(category[`name_${lang}`])}</button>`
+      ).join("\n                    "),
       projects_html: projectsHtml
     });
 

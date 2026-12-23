@@ -157,6 +157,29 @@ content:
         label: Google Analytics ID
         type: string
 
+  - name: categories
+    label: Kategórie
+    path: content/categories.yml
+    type: file
+    list: true
+    fields:
+      - name: id
+        label: Identifikátor
+        type: string
+        required: true
+        description: "Jedinečný identifikátor; po priradení k projektu ho nemeň."
+        pattern:
+          regex: '^(?!all$)[a-z0-9]+(?:-[a-z0-9]+)*$'
+          message: "Použi malé písmená bez diakritiky, číslice a pomlčky; all je rezervované."
+      - name: name_sk
+        label: Názov (SK)
+        type: string
+        required: true
+      - name: name_en
+        label: Názov (EN)
+        type: string
+        required: true
+
   - name: projects
     label: Projekty
     path: content/projects
@@ -212,13 +235,13 @@ content:
         type: string
       - name: categories
         label: Kategórie
-        type: select
+        type: reference
         options:
+          collection: categories
           multiple: true
-          values:
-            - astro
-            - sw
-            - hw
+          value: "{id}"
+          label: "{name_sk}"
+          search: name_sk
       - name: order
         label: Poradie
         type: number
