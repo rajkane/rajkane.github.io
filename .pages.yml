@@ -129,6 +129,10 @@ content:
         label: Favicon
         type: image
         description: "Voliteľné. Vyber štvorcové PNG bez priehľadného pozadia, ideálne aspoň 512 × 512 px. Z obrázka sa vytvoria aj ikony pre iPhone a Android. Prázdne pole ikony vypne."
+      - name: social_image
+        label: Obrázok pri zdieľaní
+        type: image
+        description: "Voliteľný spoločný obrázok pri zdieľaní úvodnej stránky a projektov bez vlastného náhľadu. Odporúčaný rozmer je 1200 × 630 px."
       - name: default_lang
         label: Predvolený jazyk
         type: select

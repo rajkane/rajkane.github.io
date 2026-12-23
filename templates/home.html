@@ -25,7 +25,15 @@
     <meta property="og:url" content="{{canonical_url}}">
     <meta property="og:title" content="{{i18n.page_title}}">
     <meta property="og:description" content="{{i18n.page_description}}">
+    {{#if has_social_image}}
+    <meta property="og:image" content="{{social_image_url}}">
+    <meta property="og:image:alt" content="{{social_image_alt}}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{social_image_url}}">
+    {{/if}}
+    {{#if no_social_image}}
     <meta name="twitter:card" content="summary">
+    {{/if}}
     <meta name="twitter:title" content="{{i18n.page_title}}">
     <meta name="twitter:description" content="{{i18n.page_description}}">
     {{favicon_link}}

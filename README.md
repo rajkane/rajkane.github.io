@@ -29,6 +29,13 @@ Voliteľné pole **Favicon** umožňuje vybrať štvorcové PNG z knižnice méd
 ideálne bez priehľadného pozadia a s rozmermi aspoň 512 × 512 px. Originál
 zostáva nezmenený a build z neho vytvorí PNG ikony pre iPhone a Android.
 Prázdne pole ikony vypne; bez ikon nemusí byť aplikácia inštalovateľná.
+Pole **Obrázok pri zdieľaní** umožňuje vybrať spoločný náhľad pre koreňovú
+adresu, obe úvodné stránky a projekty bez vlastného náhľadu. Odporúčaný vstup
+je 1200 × 630 px.
+Build vytvorí JPEG najviac 1200 × 630 px bez orezania alebo zväčšenia;
+originál v knižnici médií zostáva nezmenený. Projekty s vlastným obrázkom
+naďalej používajú svoj náhľad. Ak pole zostane prázdne, spoločný obrázok
+sa do metadát nepridá.
 Úvodné stránky obsahujú aj štruktúrované dáta Schema.org pre osobu a web vo
 formáte JSON-LD.
 

@@ -239,18 +239,26 @@ async function optimizeUploadedImages(faviconPath) {
   return imageVariants;
 }
 
-async function buildPwaIcons(faviconPath) {
-  if (!faviconPath) return [];
-  const url = new URL(faviconPath, "https://local.invalid");
+function resolveMediaImage(imagePath, label) {
+  if (typeof imagePath !== "string" || !imagePath.startsWith("/") || imagePath.startsWith("//")) {
+    throw new Error(`The ${label} must be an image in the CMS media library.`);
+  }
+  const url = new URL(imagePath, "https://local.invalid");
   const pathname = decodeURIComponent(url.pathname);
   if (!pathname.startsWith("/images/") || url.search || url.hash) {
-    throw new Error("The favicon must be an image in the CMS media library.");
+    throw new Error(`The ${label} must be an image in the CMS media library.`);
   }
   const imageRoot = path.resolve(PUBLIC_DIR, "images");
   const source = path.resolve(PUBLIC_DIR, `.${pathname}`);
-  if (!source.startsWith(`${imageRoot}${path.sep}`) || !fs.existsSync(source)) {
-    throw new Error("The favicon image could not be found in the CMS media library.");
+  if (!source.startsWith(`${imageRoot}${path.sep}`) || !fs.existsSync(source) || !fs.statSync(source).isFile()) {
+    throw new Error(`The ${label} image could not be found in the CMS media library.`);
   }
+  return source;
+}
+
+async function buildPwaIcons(faviconPath) {
+  if (!faviconPath) return [];
+  const source = resolveMediaImage(faviconPath, "favicon");
   const hash = await hashFile(source);
   const icons = [];
   for (const size of [180, 192, 512]) {
@@ -264,6 +272,21 @@ async function buildPwaIcons(faviconPath) {
     icons.push({ src: urlPath, sizes: `${size}x${size}`, type: "image/png" });
   }
   return icons;
+}
+
+async function buildSocialImage(imagePath) {
+  if (imagePath == null || imagePath === "") return "";
+  const source = resolveMediaImage(imagePath, "social preview");
+  const hash = await hashFile(source);
+  const urlPath = `/images/_optimized/social-${hash}.jpg`;
+  const output = path.join(PUBLIC_DIR, urlPath);
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  await sharp(source).rotate()
+    .resize({ width: 1200, height: 630, fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "#ffffff" })
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toFile(output);
+  return urlPath;
 }
 
 async function buildOfflineWorker() {
@@ -571,6 +594,8 @@ async function build() {
   copyDirRecursive(UPLOADS_DIR, path.join(PUBLIC_DIR, "images"));
   const imageVariants = await optimizeUploadedImages(settings.favicon);
   const icons = await buildPwaIcons(settings.favicon);
+  const socialImagePath = await buildSocialImage(settings.social_image);
+  const socialImageUrl = socialImagePath ? new URL(socialImagePath, `${settings.domain}/`).href : "";
   const appleIcon = icons.find((icon) => icon.sizes === "180x180");
   const pwaHead = `<link rel="manifest" href="/manifest.webmanifest">
     <meta name="theme-color" content="#ffffff">
@@ -622,7 +647,9 @@ async function build() {
 
     let html = applyConditionals(homeTpl, {
       is_sk: lang === "sk",
-      is_en: lang === "en"
+      is_en: lang === "en",
+      has_social_image: Boolean(socialImageUrl),
+      no_social_image: !socialImageUrl
     });
 
     html = renderTemplate(html, {
@@ -630,6 +657,8 @@ async function build() {
       site_name: settings.site_name,
       domain: settings.domain,
       structured_data: structuredData,
+      social_image_url: escapeHtml(socialImageUrl),
+      social_image_alt: escapeHtml(settings.site_name),
       favicon_link: faviconLink,
       pwa_head: pwaHead,
       theme_toggle: themeToggle,
@@ -661,13 +690,13 @@ async function build() {
       const homeUrl = `/${lang}/`;
       const ogImage = p.previewImage
         ? new URL(getUploadedImageVariants(p.previewImage, imageVariants)?.jpeg || p.previewImage, `${settings.domain}/`).href
-        : "";
+        : socialImageUrl;
 
       let pHtml = applyConditionals(projectTpl, {
         is_sk: lang === "sk",
         is_en: lang === "en",
-        has_preview_image: Boolean(p.previewImage),
-        no_preview_image: !p.previewImage
+        has_preview_image: Boolean(ogImage),
+        no_preview_image: !ogImage
       });
 
       pHtml = renderTemplate(pHtml, {
@@ -691,7 +720,8 @@ async function build() {
         default_url: `${settings.domain}${projectPath(p, settings.default_lang)}`,
         project_title: p.title[lang],
         project_summary: p.summary[lang],
-        og_image: ogImage,
+        og_image: escapeHtml(ogImage),
+        og_image_alt: escapeHtml(p.previewImage ? p.title[lang] : settings.site_name),
         project_tags: p.tags,
         project_body_html: p.bodyHtml[lang],
         contact: settings.contact,
@@ -735,6 +765,16 @@ async function build() {
   <meta name="description" content="${escapeHtml(settings.i18n[settings.default_lang].page_description)}">
   <meta http-equiv="refresh" content="0; url=/${settings.default_lang}/">
   <link rel="canonical" href="${settings.domain}/${settings.default_lang}/">
+  ${socialImageUrl ? `<meta property="og:type" content="website">
+  <meta property="og:url" content="${escapeHtml(`${settings.domain}/${settings.default_lang}/`)}">
+  <meta property="og:title" content="${escapeHtml(settings.i18n[settings.default_lang].page_title)}">
+  <meta property="og:description" content="${escapeHtml(settings.i18n[settings.default_lang].page_description)}">
+  <meta property="og:image" content="${escapeHtml(socialImageUrl)}">
+  <meta property="og:image:alt" content="${escapeHtml(settings.site_name)}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(settings.i18n[settings.default_lang].page_title)}">
+  <meta name="twitter:description" content="${escapeHtml(settings.i18n[settings.default_lang].page_description)}">
+  <meta name="twitter:image" content="${escapeHtml(socialImageUrl)}">` : ""}
   ${faviconLink}
   ${pwaHead}
   <title>${escapeHtml(settings.site_name)}</title>
