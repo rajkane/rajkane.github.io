@@ -4,6 +4,9 @@
 - id: sw
   name_sk: Softvér
   name_en: Software
+- id: fw
+  name_sk: Firmvér
+  name_en: Firmware
 - id: hw
   name_sk: Hardvér
   name_en: Hardware
