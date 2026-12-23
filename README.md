@@ -90,11 +90,13 @@ anglickej stránke.
 Staršie obrázky projektu v jeho podpriečinku `images/` zostávajú podporované.
 V obsahu detailu projektu sa prvý Markdown obrázok načíta hneď s vyššou
 prioritou a ďalšie obrázky odložene. Obrázky sa vycentrujú a zmenšia podľa
-šírky obsahu bez zmeny pomeru strán. Build vytvára optimalizované WebP verzie pre web a JPEG
-verzie pre sociálne náhľady z JPG, PNG a WebP obrázkov v `content/uploads/`;
+šírky obsahu bez zmeny pomeru strán. Build vytvára optimalizované WebP a JPEG
+verzie z JPG, PNG a WebP obrázkov v `content/uploads/`;
 pôvodné súbory ponecháva zachované. Optimalizované obrázky majú maximálnu
-šírku 1200 px; náhľady projektov majú navyše 600 px variant a používajú
-responzívne zdroje. Pomer strán sa zachová a menšie obrázky sa nezväčšujú.
+šírku 1200 px. Väčšie obrázky majú aj varianty s maximálnou šírkou 600 a
+800 px. Detaily projektov používajú responzívne zdroje, náhľady projektov
+používajú varianty 600 a 1200 px. Pomer strán sa zachová a menšie obrázky
+sa nezväčšujú. Varianty sa ukladajú aj do offline cache.
 
 CSP povoľuje základné meranie Google Analytics bez povoľovania všetkých
 vložených skriptov. Reklamné požiadavky na DoubleClick zostávajú blokované.

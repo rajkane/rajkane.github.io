@@ -119,10 +119,25 @@ test("CMS projects and uploaded images are published in both languages", async (
       path.join(dir, "public", lang, projectPath, "meteor-station/index.html"),
       "utf8"
     );
-    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)"><img loading="eager" fetchpriority="high" decoding="async" src="([^"]+)"[^>]*alt="[^"]+">/);
+    const image = html.match(/<picture class="project-image"><source type="image\/webp" srcset="([^"]+)" sizes="([^"]+)"><img loading="eager" fetchpriority="high" decoding="async" src="([^"]+)" srcset="([^"]+)" sizes="([^"]+)"[^>]*alt="[^"]+">/);
     assert.ok(image, `${lang} article should render its CMS image`);
-    assert.ok(fs.existsSync(path.join(dir, "public", image[1])));
-    assert.ok(fs.existsSync(path.join(dir, "public", image[2])));
+    assert.equal(image[2], image[5]);
+    assert.ok(fs.existsSync(path.join(dir, "public", image[3])));
+    const webpCandidates = image[1].split(", ");
+    const jpegCandidates = image[4].split(", ");
+    assert.deepEqual(webpCandidates.map((candidate) => candidate.split(" ")[1]), ["600w", "800w", "1200w"]);
+    assert.deepEqual(jpegCandidates.map((candidate) => candidate.split(" ")[1]), ["600w", "800w", "1200w"]);
+    const worker = fs.readFileSync(path.join(dir, "public/service-worker.js"), "utf8");
+    const offlineAssets = JSON.parse(worker.match(/const ASSETS = (.*);/)[1]);
+    for (const candidate of [...webpCandidates, ...jpegCandidates]) {
+      const [assetPath, descriptor] = candidate.split(" ");
+      const asset = path.join(dir, "public", assetPath);
+      assert.ok(fs.existsSync(asset));
+      const metadata = await sharp(asset).metadata();
+      assert.equal(metadata.width, Number.parseInt(descriptor, 10));
+      assert.equal(metadata.height, Math.round(metadata.width * 675 / 1200));
+      assert.ok(offlineAssets.includes(assetPath));
+    }
     assert.ok(html.includes('<annotation encoding="application/x-tex">S_{event} = T \\times 10^{SNR/10}</annotation>'));
     assert.ok(html.includes('<annotation encoding="application/x-tex">q = \\frac{4\\pi^2DT}{\\lambda^2r_e}</annotation>'));
     assert.match(html, /<mfrac>/);
@@ -161,6 +176,12 @@ test("CMS projects and uploaded images are published in both languages", async (
     "",
     "![Druhý obrázok](/images/second.png)",
     "",
+    "![Portrét](/images/portrait.png)",
+    "",
+    "![Stredný](/images/medium-small.png)",
+    "",
+    "![Tenký](/images/sliver.png)",
+    "",
     "```python",
     "print('$not_math$')",
     "```"
@@ -173,7 +194,10 @@ test("CMS projects and uploaded images are published in both languages", async (
   for (const [name, width, height, background] of [
     ["test.png", 64, 32, "#ef4444"],
     ["preview.png", 1600, 800, "#3b82f6"],
-    ["second.png", 80, 40, "#22c55e"]
+    ["second.png", 80, 40, "#22c55e"],
+    ["portrait.png", 1000, 2400, "#eab308"],
+    ["medium-small.png", 700, 350, "#f97316"],
+    ["sliver.png", 1, 2400, "#a855f7"]
   ]) {
     await sharp({ create: { width, height, channels: 4, background } })
       .png()
@@ -232,10 +256,29 @@ test("CMS projects and uploaded images are published in both languages", async (
     const newHtml = fs.readFileSync(path.join(base, "new-project/index.html"), "utf8");
     assert.ok(html.includes(title));
     assert.ok(html.includes(text));
-    assert.match(html, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" fetchpriority="high" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
-    assert.match(html, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="80" height="40" alt="Druhý obrázok">/);
-    assert.match(newHtml, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp"><img loading="eager" fetchpriority="high" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="64" height="32" alt="(?:Obrázok|Image)">/);
-    assert.match(newHtml, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" width="80" height="40" alt="Druhý obrázok">/);
+    for (const projectHtml of [html, newHtml]) {
+      assert.match(projectHtml, /<picture class="project-image"><source type="image\/webp" srcset="\/images\/_optimized\/[a-f0-9]+\.webp 64w" sizes="[^"]+"><img loading="eager" fetchpriority="high" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" srcset="\/images\/_optimized\/[a-f0-9]+\.jpg 64w" sizes="[^"]+" width="64" height="32" alt="(?:Obrázok|Image)">/);
+      assert.match(projectHtml, /<img loading="lazy" decoding="async" src="\/images\/_optimized\/[a-f0-9]+\.jpg" srcset="\/images\/_optimized\/[a-f0-9]+\.jpg 80w" sizes="[^"]+" width="80" height="40" alt="Druhý obrázok">/);
+      const portrait = projectHtml.match(/<source type="image\/webp" srcset="([^"]+)" sizes="[^"]+"><img[^>]+alt="Portrét">/);
+      assert.ok(portrait);
+      const candidates = portrait[1].split(", ");
+      assert.equal(candidates.length, 3);
+      let previousWidth = 0;
+      for (const candidate of candidates) {
+        const [assetPath, descriptor] = candidate.split(" ");
+        const metadata = await sharp(path.join(dir, "public", assetPath)).metadata();
+        assert.equal(metadata.width, Number.parseInt(descriptor, 10));
+        assert.ok(metadata.width > previousWidth && metadata.width <= 1000 && metadata.height <= 1600);
+        assert.ok(Math.abs(metadata.height / metadata.width - 2.4) < 0.01);
+        previousWidth = metadata.width;
+      }
+      const mediumImage = projectHtml.match(/<source type="image\/webp" srcset="([^"]+)" sizes="[^"]+"><img[^>]+alt="Stredný">/);
+      assert.ok(mediumImage);
+      assert.deepEqual(mediumImage[1].split(", ").map((candidate) => candidate.split(" ")[1]), ["600w", "700w"]);
+      const thinImage = projectHtml.match(/<source type="image\/webp" srcset="([^"]+)" sizes="[^"]+"><img[^>]+alt="Tenký">/);
+      assert.ok(thinImage);
+      assert.match(thinImage[1], /^[^, ]+\.webp 1w$/);
+    }
     assert.match(html, /<meta property="og:image" content="https:\/\/dtorac\.dev\/images\/_optimized\/[a-f0-9]+\.jpg">/);
     assert.match(html, /<meta name="twitter:card" content="summary_large_image">/);
     assert.match(html, /<meta name="twitter:image" content="https:\/\/dtorac\.dev\/images\/_optimized\/[a-f0-9]+\.jpg">/);

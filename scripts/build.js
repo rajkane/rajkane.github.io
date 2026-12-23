@@ -223,12 +223,40 @@ async function optimizeUploadedImages(faviconPath) {
         }
       }
 
+      let mediumVariants;
+      if (jpeg.width > 800 || jpeg.height > 1067) {
+        const mediumWebpPath = path.join(outputDir, `${imageHash}-800.webp`);
+        const mediumJpegPath = path.join(outputDir, `${imageHash}-800.jpg`);
+        const medium = sharp(sourcePath)
+          .rotate()
+          .resize({ width: 800, height: 1067, fit: "inside", withoutEnlargement: true });
+        const [mediumWebp, mediumJpeg] = await Promise.all([
+          medium.clone().webp({ quality: 80, effort: 5 }).toBuffer({ resolveWithObject: true }),
+          medium.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toBuffer({ resolveWithObject: true })
+        ]);
+        if (mediumWebp.info.width !== mediumJpeg.info.width) {
+          throw new Error(`Image variant dimensions do not match for "${sourcePath}"`);
+        }
+        if (mediumJpeg.info.width < jpeg.width && mediumJpeg.info.width > (smallVariants?.width || 0)) {
+          fs.writeFileSync(mediumWebpPath, mediumWebp.data);
+          fs.writeFileSync(mediumJpegPath, mediumJpeg.data);
+          mediumVariants = {
+            webp: `/images/_optimized/${imageHash}-800.webp`,
+            jpeg: `/images/_optimized/${imageHash}-800.jpg`,
+            width: mediumJpeg.info.width
+          };
+        }
+      }
+
       imageVariants.set(`/images/${relativePath}`, {
         webp: `/images/_optimized/${imageHash}.webp`,
         jpeg: `/images/_optimized/${imageHash}.jpg`,
         smallWebp: smallVariants?.webp,
         smallJpeg: smallVariants?.jpeg,
         smallWidth: smallVariants?.width,
+        mediumWebp: mediumVariants?.webp,
+        mediumJpeg: mediumVariants?.jpeg,
+        mediumWidth: mediumVariants?.width,
         width: jpeg.width,
         height: jpeg.height
       });
@@ -395,16 +423,23 @@ function loadProjects(highlighter, imageVariants) {
       let html = Renderer.prototype.image.call(this, token);
       const variants = getUploadedImageVariants(token.href, imageVariants);
       if (variants) {
+        // Conservatively estimate the article's 68ch; sizes uses default font metrics.
+        const sizes = "(max-width: 48rem) calc(100vw - 2 * clamp(1rem, 4vw, 1.5rem)), min(calc(44 * clamp(1rem, 0.9rem + 0.35vw, 1.3125rem)), calc(min(100vw, 66rem) - clamp(1.25rem, 6vw, 5.5rem) - clamp(1.25rem, 5vw, 3rem)))";
+        const srcset = (format) => [
+          variants.smallWidth && `${variants[`small${format}`]} ${variants.smallWidth}w`,
+          variants.mediumWidth && `${variants[`medium${format}`]} ${variants.mediumWidth}w`,
+          `${variants[format.toLowerCase()]} ${variants.width}w`
+        ].filter(Boolean).join(", ");
         html = html.replace(
           /^<img src="[^"]*"/,
-          `<img src="${variants.jpeg}" width="${variants.width}" height="${variants.height}"`
+          `<img src="${variants.jpeg}" srcset="${srcset("Jpeg")}" sizes="${sizes}" width="${variants.width}" height="${variants.height}"`
         );
+        html = html.replace("<img ", `<img ${loading} decoding="async" `);
+        return `<picture class="project-image"><source type="image/webp" srcset="${srcset("Webp")}" sizes="${sizes}">${html}</picture>`;
       }
 
       html = html.replace("<img ", `<img ${loading} decoding="async" `);
-      return variants
-        ? `<picture class="project-image"><source type="image/webp" srcset="${variants.webp}">${html}</picture>`
-        : html;
+      return html;
     };
     const parser = new Marked({ renderer }, markedKatex({ throwOnError: true }), {
       extensions: [
