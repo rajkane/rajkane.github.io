@@ -134,6 +134,7 @@ test("CMS projects and uploaded images are published in both languages", async (
   const settingsPath = path.join(dir, "content/settings.yml");
   const settings = yaml.load(fs.readFileSync(settingsPath, "utf8"));
   settings.contact.email = "editor+test@example.test";
+  settings.social_image = "";
   fs.writeFileSync(settingsPath, yaml.dump(settings));
 
   const projectDir = path.join(dir, "content/projects/meteor-station");
