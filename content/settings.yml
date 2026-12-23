@@ -38,9 +38,10 @@ i18n:
     nav_work: Práca
     work_h2: Práca
     work_p1: >-
-      Pôsobím vo Hvezdárni a planetáriu M. R. Štefánika v Hlohovci, kde prepájam
-      technické projekty s astronómiou. Popri pracovných aktivitách sa venujem
-      aj vlastným projektom.
+      Pôsobím vo <a href="https://hvezdaren.org/" target="_blank" rel="noopener
+      noreferrer">Hvezdáreň a planetárium M. R. Štefánika v Hlohovci</a>, kde
+      prepájam technické projekty s astronómiou. Popri pracovných aktivitách sa
+      venujem aj vlastným projektom.
     work_p2: >-
       Okrem lektorskej činnosti sa venujem rôznym technickým úlohám, vývoju
       interných nástrojov a úpravám systémov riadenia teleskopov. Moja práca
@@ -88,9 +89,10 @@ i18n:
     nav_work: Work
     work_h2: Work
     work_p1: >-
-      I work at the M. R. Štefánik Observatory and Planetarium in Hlohovec,
-      where I combine technical projects with astronomy. Alongside my
-      professional work, I also pursue personal projects.
+      I work at the <a href="https://hvezdaren.org/" target="_blank"
+      rel="noopener noreferrer">M. R. Štefánik Observatory and Planetarium in
+      Hlohovec</a>, where I combine technical projects with astronomy. Alongside
+      my professional work, I also pursue personal projects.
     work_p2: >-
       In addition to educational activities, I work on various technical tasks,
       develop internal tools, and improve telescope control systems. My work
