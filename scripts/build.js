@@ -423,8 +423,7 @@ function loadProjects(highlighter, imageVariants) {
       let html = Renderer.prototype.image.call(this, token);
       const variants = getUploadedImageVariants(token.href, imageVariants);
       if (variants) {
-        // Conservatively estimate the article's 68ch; sizes uses default font metrics.
-        const sizes = "(max-width: 48rem) calc(100vw - 2 * clamp(1rem, 4vw, 1.5rem)), min(calc(44 * clamp(1rem, 0.9rem + 0.35vw, 1.3125rem)), calc(min(100vw, 66rem) - clamp(1.25rem, 6vw, 5.5rem) - clamp(1.25rem, 5vw, 3rem)))";
+        const sizes = "(max-width: 32rem) calc(100vw - 2rem), (max-width: 48rem) calc(100vw - 2 * clamp(1rem, 4vw, 1.5rem)), (max-width: 1200px) 90vw, 1200px";
         const srcset = (format) => [
           variants.smallWidth && `${variants[`small${format}`]} ${variants.smallWidth}w`,
           variants.mediumWidth && `${variants[`medium${format}`]} ${variants.mediumWidth}w`,

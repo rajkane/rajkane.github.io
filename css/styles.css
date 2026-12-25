@@ -247,7 +247,6 @@ h2 {
 }
 
 .prose p {
-    max-width: 68ch;
     margin-bottom: 1rem;
     color: var(--text);
 }
@@ -262,7 +261,6 @@ h2 {
 
 .project-content ul,
 .project-content ol {
-    max-width: 68ch;
     margin: 0 0 1rem;
     padding-left: 1.5rem;
 }
@@ -427,7 +425,6 @@ a:hover {
     justify-content: space-between;
     gap: 0.75rem;
     margin-bottom: 1.25rem;
-    max-width: 66ch;
 }
 
 .filter-group {
@@ -474,7 +471,6 @@ a:hover {
     list-style: none;
     display: flex;
     flex-direction: column;
-    max-width: 66ch;
 }
 
 .project-row {
@@ -568,7 +564,6 @@ a:hover {
     display: grid;
     grid-template-columns: 8rem 1fr;
     gap: 0.6rem 1.25rem;
-    max-width: 68ch;
 }
 
 .contact-label {
