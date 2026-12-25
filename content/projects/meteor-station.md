@@ -35,7 +35,7 @@ body_sk: >-
   spektrum v okolí signálu, vyhľadáva krátkodobé zvýšenia výkonu a po skončení
   echa uloží namerané parametre do databázy SQLite. Webový dashboard následne
   zobrazuje štatistiky, časové grafy, spektrogram podľa slnečnej dĺžky a
-  priebežné rekordy.
+  priebežné záznamy.
 
 
   Systém je iba prijímací – **nič nevysiela**. Je určený na prevádzku na
@@ -52,8 +52,8 @@ body_sk: >-
   spektrálne skeny, odhaduje úroveň šumu, sleduje signál v okolí 143,050 MHz a
   deteguje meteorické echa. Po skončení udalosti uloží jej parametre do SQLite.
 
-  - **`dashboard.py`** – poskytuje webové rozhranie cez Flask. Načíta údaje z
-  databázy, priebežne aktualizuje štatistiky a pripravuje spektrogram a rekordy.
+  - `dashboard.py` – poskytuje webové rozhranie cez Flask. Načíta údaje z
+  databázy, priebežne aktualizuje štatistiky a pripravuje spektrogram a záznamy.
 
 
   Oba skripty používajú databázu **`hlohovec.sqlite3`**, ktorú vytvárajú alebo
@@ -207,7 +207,8 @@ body_sk: >-
 
   | Konštanta | Predvolená hodnota | Význam |
 
-  |---|---:|---|
+  | ----------------- | ----------------------: |
+  ------------------------------------------------------ |
 
   | `TUNER_GAIN` | `40.2` | zosilnenie tunera v dB |
 
