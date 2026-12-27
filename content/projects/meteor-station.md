@@ -48,19 +48,22 @@ body_sk: >-
   Projekt tvoria dve hlavné aplikácie:
 
 
-  - **`collector.py`** – spúšťa systémový nástroj `rtl_power`, spracúva jeho
-  spektrálne skeny, odhaduje úroveň šumu, sleduje signál v okolí 143,050 MHz a
-  deteguje meteorické echa. Po skončení udalosti uloží jej parametre do SQLite.
+  - **`collector.py`** – spúšťa `rtl_sdr` na kontinuálne získavanie surových I/Q
+  vzoriek a v Pythone z nich počíta spektrálne skeny, odhaduje úroveň šumu,
+  sleduje signál v okolí 143,050 MHz a deteguje meteorické echa. Po skončení
+  udalosti uloží jej parametre do SQLite.
 
   - `dashboard.py` – poskytuje webové rozhranie cez Flask. Načíta nové údaje z
   databázy inkrementálne, udržiava časovo obmedzenú pamäťovú cache, aktualizuje
   štatistiky a rekordy a pripravuje spektrogram.
 
 
-  Oba skripty používajú databázu **`hlohovec.sqlite3`**, ktorú vytvárajú alebo
-  aktualizujú v rovnakom adresári, v akom sa nachádzajú zdrojové súbory. Cesta
-  teda nezávisí od aktuálneho pracovného adresára ani od toho, odkiaľ je
-  spustená systemd služba.
+  Oba skripty načítavajú spoločný konfiguračný súbor **`station.toml`** z
+  koreňového adresára projektu. Načítanie a validáciu zabezpečuje
+  `station_config.py`. Názov databázového súboru je tiež určený v konfigurácii;
+  predvolene je to `hlohovec.sqlite3`. Cesta sa skladá vzhľadom na adresár
+  projektu, takže nezávisí od aktuálneho pracovného adresára ani od toho, odkiaľ
+  je spustená systemd služba.
 
 
   Dashboard zobrazuje najmä:
@@ -130,7 +133,7 @@ body_sk: >-
 
   - RTL-SDR kompatibilný USB prijímač,
 
-  - systémový nástroj `rtl_power` z balíka `rtl-sdr`,
+  - nástroj `rtl_sdr` z balíka `rtl-sdr`,
 
   - anténa a koaxiálny prívod vhodné pre prijímané pásmo,
 
@@ -213,47 +216,373 @@ body_sk: >-
   alebo proces, vyrieš tento konflikt pred spustením collectora.
 
 
-  ## Konfigurácia collectora
+  ## Konfigurácia stanice a collectora
 
 
-  Hlavné parametre príjmu a detekcie sú definované ako konštanty na začiatku
-  súboru `collector.py`:
+  Všetky parametre konkrétnej stanice sú v súbore **`station.toml` v koreňovom
+  adresári projektu**. Súbor načítavajú `collector.py` aj `dashboard.py` cez
+  spoločný modul `station_config.py`. Pri chýbajúcej alebo neplatnej
+  konfigurácii sa aplikácia zastaví s vysvetľujúcou chybou namiesto toho, aby
+  potichu použila iné hodnoty.
 
 
-  | Konštanta | Predvolená hodnota | Význam |
-
-  | ----------------- | ----------------------: |
-  ------------------------------------------------------ |
-
-  | `TUNER_GAIN` | `40.2` | zosilnenie tunera v dB |
-
-  | `THRESHOLD_DB` | `12.0` | detekčný prah SNR nad odhadovanou úrovňou šumu |
-
-  | `TARGET_FREQ_HZ` | `143050000` | cieľová frekvencia 143,050 MHz |
-
-  | `SWEEP_RANGE` | `143.025M:143.075M:20` | rozsah skenovania a frekvenčný krok
-  20 Hz |
-
-  | `WINDOW_BW_HZ` | `3000` | sledované pásmo široké 3 kHz okolo cieľovej
-  frekvencie |
-
-  | `GUARD_BAND_HZ` | `5000` | pásmo použité na odhad úrovne šumu |
-
-  | `MIN_DURATION_MS` | `100` | minimálne trvanie udalosti uloženej do databázy
-  |
+  Konfigurácia obsahuje tieto sekcie:
 
 
-  Collector spúšťa `rtl_power` s intervalom `0.2 s`. Detekcia sa začne, keď
-  rozdiel medzi maximom v sledovanom pásme a odhadnutou úrovňou šumu dosiahne
-  aspoň `12 dB`. Udalosť sa uloží až po jej skončení a iba vtedy, ak dosiahne
-  minimálne trvanie `100 ms`.
+  | Sekcia TOML | Obsah |
+
+  |---|---|
+
+  | `[station]` | ID, zobrazovaný názov, krajina, WGS84 súradnice |
+
+  | `[antenna]` | typ antény, počet prvkov, azimut a elevácia |
+
+  | `[receiver]` | výrobca, model, sériové číslo, zisk tunera a PPM korekcia |
+
+  | `[radar]` | názov radaru a frekvencia v Hz |
+
+  | `[acquisition]` | stredná frekvencia, vzorkovacia frekvencia, veľkosť I/Q
+  bloku, front a FFT parametre |
+
+  | `[detector]` | prah SNR, šírka sledovaného a šumového pásma, minimálne a
+  maximálne trvanie |
+
+  | `[time]` | časová referencia UTC, systém synchronizácie a interval kontroly
+  NTP |
+
+  | `[database]` | názov SQLite databázy |
+
+  | `[processing]` | prah filtrovania, rozsah spektrogramu a difúzny koeficient
+  používaný modelovým odhadom |
+
+  | `[dashboard]` | skladanie titulku/podtitulku, viditeľnosť súradníc a plán
+  obnovy backendu |
 
 
-  Po skončení udalosti sa ukladajú najmä dátum a čas UTC s presnosťou na
-  milisekundy, trvanie, počet spracovaných skenov, počet lokálnych spektrálnych
-  peakov, Dopplerov frekvenčný posun, maximálne SNR a Dopplerom odvodené
-  rýchlostné hodnoty `radial_wind_ms` a `LOS_speed`. `radial_wind_ms` je uložené
-  v m/s na dve desatinné miesta a `LOS_speed` v km/s na tri desatinné miesta.
+  Aktuálne hodnoty stanice sú nastavené nasledovne:
+
+
+  | Parameter | Hodnota |
+
+  |---|---:|
+
+  | Stanica | Hlohovec (`hlohovec-01`) |
+
+  | Súradnice WGS84 | `48.429000° N, 17.800000° E` |
+
+  | Anténa | 3-element Yagi |
+
+  | Azimut / elevácia | `260° / 0°` |
+
+  | Prijímač | RTL-SDR Blog V4 |
+
+  | Radar | GRAVES, `143.050 MHz` |
+
+  | Vzorkovacia frekvencia | `2.4 MS/s` |
+
+  | FFT okno | `122880` komplexných vzoriek (`51.2 ms`) |
+
+  | I/Q blok | `4096` bajtov |
+
+
+  Súradnice sú hodnoty Hlohovca, ktoré boli predtým poskytnuté pre túto stanicu.
+  Pre geolokačné výpočty ich treba neskôr potvrdiť meraním presne v mieste
+  antény. Neznáme parametre, napríklad výška antény nad terénom, polarizácia a
+  zisk, nie sú doplnené odhadom.
+
+
+  Dashboard skladá titulok a podtitulok z rovnakého súboru `station.toml`. Pri
+  zmene názvu stanice, antény, azimutu, elevácie, prijímača alebo radaru preto
+  nie je potrebné upravovať HTML ani Python kód. Súradnice sa ukladajú v
+  konfigurácii; ich zobrazenie v podtitulku možno zapnúť cez
+  `dashboard.show_coordinates`.
+
+
+  Po úprave `station.toml` reštartuj služby `meteor-collector` aj
+  `meteor-dashboard`, pretože konfigurácia sa načítava pri štarte procesu. Zmena
+  konfigurácie za behu sa do už spustených procesov automaticky nepremietne.
+
+
+  ### Úloha modulu `station_config.py`
+
+
+  `station_config.py` je spoločná konfiguračná vrstva; nie je to samostatná
+  služba. Funkcia `load_station_config()` načíta TOML cez štandardný modul
+  `tomllib`, skontroluje povinné sekcie a polia a vráti konfiguráciu ako
+  slovník. Pri chýbajúcom súbore, chybe TOML, chýbajúcej sekcii, nesprávnom type
+  alebo niektorých neplatných rozsahoch vyhodí `StationConfigError`. Aplikácie
+  tak nespustia meranie ani dashboard s ticho dosadenými náhradnými hodnotami.
+
+
+  Validácia okrem iného kontroluje rozsahy zemepisnej šírky a dĺžky, azimut a
+  eleváciu antény, kladné frekvencie a šírky pásiem, kladnú a párnu veľkosť I/Q
+  bloku, kompatibilitu veľkosti FFT s počtom komplexných vzoriek v bloku,
+  kapacitu frontu, minimálne a maximálne trvanie, rozmery spektrogramu, retry
+  parametre a zoznam minút aktualizácie v rozsahu 0–59. Vyžaduje tiež
+  `time.reference = "UTC"` a `fft_hop_samples = fft_size`, pretože aktuálny
+  collector používa neprekrývajúce sa FFT okná.
+
+
+  Funkcia `build_dashboard_identity()` skladá titulok a podtitulok z názvu
+  stanice, antény, smerovania, prijímača a radaru. Jednotlivé skupiny informácií
+  možno skryť cez `show_antenna_information`, `show_receiver_information` a
+  `show_radar_information`; súradnice sa pridajú iba pri `show_coordinates =
+  true`.
+
+
+  ### Význam parametrov a hranice ich použitia
+
+
+  | Nastavenie | Čo ovplyvňuje |
+
+  |---|---|
+
+  | `[station]` | Identifikáciu stanice a jej súradnice; súradnice sa môžu
+  zobraziť v podtitulku, ale nepoužívajú sa na výpočet slnečnej dĺžky. |
+
+  | `[antenna]` | Textové údaje o anténe a jej nasmerovaní v podtitulku;
+  aplikácia anténu elektronicky neriadi. |
+
+  | `[receiver]` | Zisk tunera a PPM korekciu odovzdanú príkazu `rtl_sdr`;
+  výrobca/model slúžia aj na zobrazenie informácií. |
+
+  | `[radar]` | Referenčnú frekvenciu GRAVES, voči ktorej sa počíta Dopplerov
+  posun, a text v podtitulku. |
+
+  | `[acquisition]` | Ladenie prijímača, vzorkovaciu frekvenciu, veľkosť
+  synchronného I/Q bloku, kapacitu frontu a parametre FFT. |
+
+  | `[detector]` | Prah SNR, sledované pásmo, pásmo na odhad šumu a minimálne
+  trvanie uloženého echa; maximálne trvanie používa dashboard ako filter. |
+
+  | `[time]` | Požadovanú časovú referenciu a interval obnovovania údajov NTP.
+  Nastavenie samo nekonfiguruje službu NTP v Linuxe; názov služby sa používa ako
+  konfiguračný údaj a metadátum v záznamoch. |
+
+  | `[database]` | Názov SQLite súboru; relatívna cesta sa vyhodnotí vzhľadom na
+  koreň projektu. |
+
+  | `[processing]` | Filter dlhých udalostí, počet rokov a binov spektrogramu a
+  difúzny koeficient vo fyzikálnom odhade. |
+
+  | `[dashboard]` | Text dashboardu, viditeľnosť stanícových údajov, UTC minúty
+  obnovy a počet/interval opakovaných pokusov. |
+
+
+  Nie všetky polia v TOML sú príkazmi pre hardvér. Napríklad
+  `receiver.serial_number` je v aktuálnom súbore prázdne a collector ho
+  nepoužíva na výber konkrétneho USB prijímača. `station.latitude_deg`,
+  `station.longitude_deg` a `coordinate_reference` sú uložené metadáta stanice;
+  výpočet slnečnej dĺžky v dashboarde je geocentrický a vychádza z UTC času
+  udalosti.
+
+
+  ### Aktuálne nastavenie Hlohovca
+
+
+  | Parameter | Aktuálna hodnota |
+
+  |---|---:|
+
+  | Zisk tunera | `40.2 dB` |
+
+  | Frekvenčná korekcia | `0.0 ppm` (príkaz `rtl_sdr` dostáva zaokrúhlenú
+  celočíselnú hodnotu) |
+
+  | Stredná frekvencia prijímača | `143.300 MHz` |
+
+  | Vzorkovacia frekvencia | `2.4 MS/s` |
+
+  | Synchronný I/Q blok | `4096 bytes` |
+
+  | Front zachytávania | `512` blokov |
+
+  | FFT okno / hop | `122880` komplexných vzoriek / `122880` vzoriek |
+
+  | Dĺžka FFT okna | `51.2 ms` |
+
+  | Frekvenčný krok FFT | `19.53125 Hz` |
+
+  | Prah detekcie | `12.0 dB SNR` |
+
+  | Šírka cieľového pásma | `3000 Hz` |
+
+  | Vonkajšia hranica pásma odhadu šumu | `5000 Hz` od cieľovej frekvencie |
+
+  | Minimálne trvanie uloženého echa | `100 ms` |
+
+  | Maximálne trvanie akceptované dashboardom | menej než `50000 ms` |
+
+  | Časová referencia / synchronizácia | `UTC` / `systemd-timesyncd` |
+
+  | NTP monitor | každých `30 s` |
+
+  | Databáza | `hlohovec.sqlite3` (relatívne ku koreňu projektu) |
+
+  | Filter dlhých udalostí | pomer peakov/skanov najmenej `0.20` pri udalostiach
+  od `10 s` |
+
+  | Spektrogram | `5` solárnych rokov × `360` binov |
+
+  | Difúzny koeficient modelu | `2.0 m²/s` |
+
+  | Titulok dashboardu | `Meteor Radar Hlohovec` |
+
+  | Zobrazenie antény / prijímača / radaru | zapnuté / zapnuté / zapnuté |
+
+  | Zobrazenie súradníc | vypnuté |
+
+  | Obnova dashboardu | UTC minúty `1, 16, 31, 46`; `3` pokusy, odstup `10 s` |
+
+
+  Collector používa `rtl_sdr` na kontinuálny tok surových 8-bitových I/Q vzoriek
+  v synchronnom režime (`-S`) a číta ho cez štandardný výstup. Pri vzorkovacej
+  frekvencii 2,4 MS/s obsahuje FFT okno 122 880 komplexných vzoriek, teda 51,2
+  ms dát. Jedno okno tvorí presne 60 blokov po 4 096 bajtov; hranice FFT okien
+  sa preto zarovnávajú na bloky `rtl_sdr`. Okná sa neprekrývajú. Samostatné
+  vlákno označuje príchod I/Q blokov časom ešte pred DSP spracovaním; front má
+  kapacitu 512 blokov. Ak sa front zaplní, collector zaznamená chybu pretečenia
+  a zastaví akvizíciu, pretože spracovanie nestíha prijímať dáta.
+
+
+  Pre každé FFT okno sa vytvorí Hannovo okno a vypočíta FFT. Šumová úroveň je
+  medián výkonu v referenčnom pásme mimo cieľového pásma; SNR je rozdiel medzi
+  najsilnejším binom v cieľovom pásme a touto úrovňou šumu. Dopplerov posun
+  dominantného maxima sa spresňuje parabolickou interpoláciou medzi susednými
+  FFT binmi. Počet peakov je počet lokálnych maxím v cieľovom pásme, ktoré
+  prekročia prah SNR voči odhadnutému šumu.
+
+
+  ### Časové značky a UTC
+
+
+  RTL-SDR neposkytuje časové značky UTC priamo pri vzorkách. Collector prijíma
+  surový I/Q tok v synchronných blokoch, každému bloku zaznamená monotónny čas
+  príchodu a tento čas mapuje na systémové UTC hodiny Raspberry Pi. Samostatne
+  uchováva aj počítadlo vzoriek, aby bolo možné rekonštruovať poradie a rozsah
+  dát. Všetky uložené časy sú UTC bez ohľadu na lokálne časové pásmo Linuxu.
+
+
+  `fft_window_ms` zaznamenáva dĺžku FFT okna (51,2 ms). Časová značka každého
+  okna sa odhaduje z času príchodu posledného synchronného I/Q bloku, od ktorého
+  sa odpočíta polovica FFT intervalu. Čas príchodu zaznamenáva samostatné vlákno
+  ešte pred výpočtom FFT, aby čas DSP spracovania neposúval časovú značku.
+  Počítadlo vzoriek sa uchováva oddelene na rekonštrukciu rozsahu dát. **51,2 ms
+  je dĺžka integračného okna; 0,853 ms je trvanie jedného vstupného bloku. Ani
+  jedna z týchto hodnôt nie je zárukou absolútnej UTC presnosti.** RTL-SDR Blog
+  V4 neposkytuje hardvérové UTC časové značky I/Q vzoriek. NTP synchronizuje
+  systémové hodiny Raspberry Pi, ale neodstráni premenlivé oneskorenie USB ani
+  neoznačí jednotlivé vzorky časom priamo v prijímači.
+
+
+  #### Existujúca synchronizácia NTP na Raspberry Pi 5
+
+
+  Stanica používa systémovú synchronizáciu času cez `systemd-timesyncd` a NTP.
+  GNSS modul ani fyzický PPS vstup nie sú potrebné na bežnú prevádzku
+  collectora. Všetky časové značky sa ukladajú v UTC; lokálne časové pásmo
+  nastavené v Linuxe sa pri ukladaní nepoužíva.
+
+
+  Stav synchronizácie overíš príkazmi:
+
+
+  ```bash
+
+  timedatectl status
+
+  timedatectl timesync-status
+
+  ```
+
+
+  V prvom výstupe očakávaj `System clock synchronized: yes` a `NTP service:
+  active`. Druhý príkaz zobrazuje použitý NTP server, offset, root distance,
+  delay a jitter. Collector tieto údaje načítava mimo DSP vlákna každých 30
+  sekúnd a pri začiatku meteorickej udalosti uloží posledný dostupný stav do
+  `automatic_data`:
+
+
+  - `time_sync_status` – `NTP_SYNCED`, `UNSYNCED` alebo `UNKNOWN`,
+
+  - `time_sync_reference` a `ntp_server` – časová referencia a server oznámený
+  systémom,
+
+  - `ntp_offset_ns` – hlásený offset systémových hodín v nanosekundách,
+
+  - `ntp_root_distance_ns`, `ntp_delay_ns`, `ntp_jitter_ns` – ďalšie metriky
+  synchronizácie,
+
+  - `time_sync_service` – použitá systémová služba (`systemd-timesyncd`).
+
+
+  Ide o stav NTP v čase začiatku udalosti, nie o meranie oneskorenia USB
+  prijímacej cesty. Hodnoty `Offset`, `Root distance` a `Jitter` sú priebežné
+  odhady NTP, nie záruka absolútnej presnosti časovej značky. Napríklad offset
+  pod 1 ms sám osebe neznamená, že každá zachytená vzorka má UTC chybu pod 1 ms.
+
+
+  Na rýchlu kontrolu stanice možno použiť aj pomocný skript `check_ntp_sync.sh`:
+
+
+  ```bash
+
+  chmod +x check_ntp_sync.sh
+
+  ./check_ntp_sync.sh
+
+  ```
+
+
+  Skript iba číta stav systému; nemení konfiguráciu NTP ani neinštaluje ďalšie
+  služby.
+
+
+  **Dôležité obmedzenie merania:** RTL-SDR Blog V4 neposkytuje hardvérový časový
+  štítok priradený ku konkrétnej I/Q vzorke. Collector preto odhaduje čas FFT
+  okna z príchodu I/Q bloku do hostiteľa a z UTC hodín Raspberry Pi. USB a
+  softvérové oneskorenie treba samostatne zmerať a kalibrovať pred tvrdením, že
+  dve stanice majú presne zosúladené časy zachytenia signálu. 1 ppm TCXO v
+  RTL-SDR Blog V4 stabilizuje frekvenciu, nie UTC čas.
+
+
+  Po skončení udalosti sa uloží záznam do `automatic_data`; jednotlivé FFT skeny
+  udalosti sa ukladajú samostatne do `event_scans`. Táto tabuľka uchováva čas
+  skenu v UTC, počítadlo vzoriek, Dopplerov posun v Hz, SNR, úroveň šumu a počet
+  spektrálnych peakov. `peaks_count` v `automatic_data` je súčet lokálnych
+  spektrálnych vrcholov naprieč skenmi udalosti; neznamená počet meteorov ani
+  fragmentov.
+
+
+  #### Životný cyklus detegovanej udalosti
+
+
+  Collector vytvorí udalosť pri prvom FFT skene, ktorého maximálne SNR v
+  cieľovom pásme dosiahne alebo prekročí `detector.threshold_db`. Ďalšie
+  nadprahové skeny pridáva do tej istej udalosti. Udalosť sa ukončí pri prvom
+  skene pod prahom; jej súhrn a všetky skeny sa zapíšu do databázy v jednej
+  transakcii. Udalosť kratšia než `minimum_duration_ms` sa neuloží. Pri
+  korektnom vypnutí sa uloží aj práve rozpracovaná udalosť.
+
+
+  `maximum_duration_ms` nie je časovač, ktorý by v collectore násilne ukončil
+  meranie. V aktuálnej implementácii ho dashboard používa ako horný limit pri
+  výbere meteorických udalostí: záznamy s trvaním rovnakým alebo väčším než 50
+  sekúnd sa nezapočítajú do štatistík, grafov ani spektrogramu a nevstupujú do
+  nových rekordov.
+
+
+  Pre udalosti s trvaním aspoň 10 sekúnd sa navyše kontroluje pomer `peaks_count
+  / lasting_scans`. Udalosť sa vyradí, ak nemá žiadny peak alebo ak je tento
+  pomer menší než `processing.non_meteor_low_peak_ratio`. Kratšie udalosti týmto
+  dodatočným pomerovým filtrom neprechádzajú. Dashboard spracúva len záznamy so
+  stavom `Fall`. V tabuľke `blocked_events` je okrem toho evidované explicitné
+  vylúčenie známeho historického záznamu ID `534`.
+
+
+  Nové udalosti už nevypočítavajú `LOS_speed` ani `radial_wind_ms`. Rovnomenné
+  stĺpce zostávajú v databáze iba na zachovanie historických hodnôt. Pri nových
+  udalostiach sú prázdne.
 
 
   ## Manuálne spustenie
@@ -307,11 +636,22 @@ body_sk: >-
   ```
 
 
-  Backend načíta nové záznamy pri štarte a potom ich kontroluje každých 15 minút
-  – v minútach `00`, `15`, `30` a `45`. Webová stránka obnovuje štatistiky a
-  grafy každých 60 sekúnd; spektrogram načíta z API každých 15 minút. Backend
-  spektrogram prepočíta iba po príchode nových platných udalostí alebo po zmene
-  jeho retenčného rozsahu.
+  Backend vykoná prvé načítanie pri štarte dashboardu a potom aktualizuje stav
+  každých 15 minút v UTC, vždy jednu minútu po hranici štvrťhodiny (`00:01`,
+  `00:16`, `00:31`, `00:46`). Ide o minúty UTC; miestny čas na Slovensku má
+  podľa zimného/letného času posun celej hodiny, nie zmenu minút. Jednominútová
+  rezerva umožní collectoru dokončiť a uložiť aj echo, ktoré sa začalo tesne
+  pred hranicou štvrťhodiny. Po úspešnom dokončení backend odošle notifikáciu
+  cez Server-Sent Events (`/api/updates`). Prehliadač následne jedným volaním
+  `/api/data` obnoví štatistiky, grafy, rekordy aj spektrogram. Nevykonáva
+  periodické 60-sekundové načítavanie dát. SSE keep-alive komentár sa posiela po
+  20 sekundách nečinnosti; nejde o obnovu dát. Pri chybe backend vykoná ďalšie
+  pokusy podľa `refresh_retry_count` a `refresh_retry_delay_seconds` (aktuálne
+  spolu tri pokusy s odstupom 10 sekúnd). Ak všetky zlyhajú, nová revízia sa
+  nepublikuje a klienti ponechajú posledný platný snapshot. Pri otvorení stránky
+  sa dáta načítajú okamžite a po návrate na viditeľnú kartu sa načítanie
+  zopakuje. Backend prepočíta spektrogram pri nových platných udalostiach, zmene
+  retenčného rozsahu alebo pri prvotnej inicializácii.
 
 
   ## Spustenie ako systemd služby
@@ -381,8 +721,8 @@ body_sk: >-
   ```
 
 
-  Collector pri ukončení zachytáva prerušenie a ukončuje aj podproces
-  `rtl_power`; preto má jednotka nastavený signál `SIGINT`.
+  Collector pri ukončení zachytáva prerušenie a ukončuje aj podproces `rtl_sdr`;
+  preto má jednotka nastavený signál `SIGINT`.
 
 
   ### 2. Služba dashboardu
@@ -510,6 +850,8 @@ body_sk: >-
 
   GET /api/data
 
+  GET /api/updates
+
   GET /api/bin?r=<riadok>&c=<bin>
 
   ```
@@ -517,18 +859,36 @@ body_sk: >-
 
   - `/` – webové rozhranie dashboardu.
 
-  - `/api/data` – štatistiky, rekordy, údaje grafov a spektrogram.
+  - `/api/data` – štatistiky, rekordy, údaje grafov, spektrogram a číslo verzie
+  aktualizácie.
+
+  - `/api/updates` – Server-Sent Events notifikácia odoslaná po úspešnom
+  dokončení backendovej aktualizácie.
 
   - `/api/bin` – podrobnosti udalostí patriacich do vybraného binu spektrogramu.
   Parametre `r` a `c` označujú index riadka a binu; neplatné hodnoty vracajú
-  HTTP `400`. Odpoveď obsahuje okrem iného Dopplerov posun, `radial_wind_ms`,
-  `LOS_speed`, SNR a počet peakov.
+  HTTP `400`. Odpoveď obsahuje Dopplerov posun, SNR a počet peakov.
 
 
-  Tooltip spektrogramu zobrazuje intenzitu aj skutočný počet udalostí v bunke.
-  Používa okamžitú aktualizáciu bez animácie, aby pri pohybe myši nezobrazoval
-  predchádzajúcu bunku. Kliknutie používa aktuálnu dátovú sadu grafu a otvorí
-  detail vybraného roku a slnečnej dĺžky.
+  Dashboard obsahuje štyri súhrnné karty: počet udalostí v aktuálnej UTC hodine,
+  dnes, v aktuálnom UTC mesiaci a posledné echo. Ďalej zobrazuje rekordné karty
+  **Longest Echo** a **Strongest Echo**, hodinový graf za aktuálny UTC deň a
+  denný graf za aktuálny UTC mesiac. Rozloženie je responzívne a rozhranie
+  obsahuje ovládanie celej obrazovky; pri vložení do iframe musí nadradená
+  stránka povoliť fullscreen, inak sa použije rozšírené zobrazenie v rámci
+  stránky.
+
+
+  Spektrogram zobrazuje päť najnovších solárnych rokov a 360 binov slnečnej
+  dĺžky. Intenzita je normalizovaná odmocninou počtu udalostí na rozsah 0–100;
+  samostatná matica zachováva skutočné počty. Zvislé značky a legenda označujú
+  polohy vybraných severných meteorických rojov. Tooltip zobrazuje intenzitu aj
+  skutočný počet udalostí v bunke. Používa okamžitú aktualizáciu bez animácie,
+  aby pri pohybe myši nezobrazoval predchádzajúcu bunku. Kliknutie na ľubovoľný
+  bin vrátane prázdneho otvorí detail vybraného solárneho roka a slnečnej dĺžky;
+  pri prázdnom bine sa zobrazí nulový počet záznamov. Výpočet slnečnej dĺžky
+  používa Astropy a geocentrickú pravú ekliptikálnu sústavu; pri chybe Astropy
+  sa použije približná záložná metóda a zapíše sa upozornenie do logu.
 
 
   Dashboard používa Flask vstavaný webový server (`app.run`) na porte `5000`.
@@ -547,17 +907,23 @@ body_sk: >-
   ## Databáza a spracovanie udalostí
 
 
-  Databáza `hlohovec.sqlite3` sa nachádza vedľa skriptov. Collector vytvára a
-  zapisuje tabuľku `automatic_data`; dashboard v nej číta namerané udalosti a
-  spravuje odvodené tabuľky rekordov a metadát.
+  SQLite databáza určená v položke `[database].filename` v súbore `station.toml`
+  sa nachádza vzhľadom na koreňový adresár projektu. Predvolený názov je
+  `hlohovec.sqlite3`. Collector vytvára a zapisuje tabuľku `automatic_data`;
+  dashboard v nej číta namerané udalosti a spravuje odvodené tabuľky rekordov a
+  metadát.
 
 
   Medzi hlavné tabuľky patria:
 
 
   - `automatic_data` – namerané udalosti vrátane UTC dátumu a času, trvania,
-  počtu peakov a skenov, Dopplerovho posunu, maximálneho SNR, `radial_wind_ms` a
-  `LOS_speed`,
+  počtu peakov a skenov, Dopplerovho posunu, maximálneho SNR a metadát
+  synchronizácie NTP; historické stĺpce `radial_wind_ms` a `LOS_speed` zostávajú
+  zachované, ale nové hodnoty sa do nich nevypočítavajú,
+
+  - `event_scans` – jednotlivé 51,2 ms FFT skeny udalosti s počítadlom vzoriek,
+  UTC časovou značkou, Dopplerovým posunom, SNR a počtom peakov,
 
   - `top_meteor_records` – postupnosť rekordov **Longest Echo**,
 
@@ -569,7 +935,13 @@ body_sk: >-
 
 
   Collector používa SQLite režim WAL, aby dashboard mohol databázu čítať aj
-  počas zápisu nových udalostí.
+  počas zápisu nových udalostí. Pri štarte dashboard kontroluje schému a podľa
+  potreby doplní chýbajúce stĺpce a odvodené tabuľky; surové udalosti nemaže.
+  Histórie rekordov sú odvodené tabuľky: uchovávajú postupné prekonania
+  doterajšieho rekordu, nie každý meteor. Pri zmene verzie výpočtového modelu
+  (aktuálne `7`) dashboard histórie rekordov automaticky prebuduje z dostupných
+  udalostí. Rekordy sa vyhodnocujú naprieč databázou; časovo obmedzená pamäťová
+  cache pre štatistiky a spektrogram je samostatná a databázu nemaže.
 
 
   ### Filtrovanie udalostí
@@ -578,9 +950,9 @@ body_sk: >-
   Dashboard vyhodnocuje udalosti so stavom `Fall`. Vylučuje neplatné alebo
   podozrivé záznamy vrátane udalostí s nulovým alebo záporným trvaním, udalostí
   s trvaním **50 sekúnd a viac** a niektorých dlhých udalostí s nedostatočným
-  počtom spektrálnych peakov vzhľadom na počet skenov. Dopplerom odvodená
-  hodnota `LOS_speed` sa nepoužíva ako pevný limit na rozhodovanie, či ide o
-  meteor.
+  počtom spektrálnych peakov vzhľadom na počet skenov. Historické stĺpce
+  `LOS_speed` a `radial_wind_ms` sa nepoužívajú na filtrovanie ani na nové
+  fyzikálne výpočty.
 
 
   ### Význam meraných a odvodených hodnôt
@@ -593,18 +965,33 @@ body_sk: >-
   - **Doppler** – frekvenčný posun dominantného spektrálneho peaku voči 143,050
   MHz.
 
-  - **Radial wind (`radial_wind_ms`)** – radiálna rýchlostná zložka odvodená z
-  Dopplerovho frekvenčného posunu, uložená v m/s. Názov stĺpca je historický;
-  nejde o nezávislé meranie atmosférického vetra.
+  - **`freq_shift_hz`** – odhad Dopplerovho posunu dominantného spektrálneho
+  vrcholu v Hz; pre každé FFT okno sa uchováva aj samostatný záznam v
+  `event_scans`.
 
-  - **LOS speed (`LOS_speed`)** – tá istá Dopplerom odvodená radiálna rýchlostná
-  zložka vyjadrená v km/s. Nejde o priame meranie celkovej rýchlosti meteoroidu
-  ani o meranie atmosférického vetra.
+  - **`peaks_count`** – súčet lokálnych spektrálnych vrcholov nad detekčným
+  prahom naprieč všetkými skenmi jednej udalosti. Nie je to počet meteorov,
+  fragmentov ani meteorických stôp.
+
+  - **Metadáta NTP** – stav synchronizácie, server a odhady offsetu, root
+  distance, delay a jitter zachytené pri začiatku udalosti. Nevyjadrujú
+  oneskorenie I/Q toku cez USB.
+
+  - **Historické `radial_wind_ms` a `LOS_speed`** – staré odvodené hodnoty
+  založené na monostatickom priblížení. Nie sú nezávislým meraním atmosférického
+  vetra ani celkovej rýchlosti meteoroidu. Existujúce hodnoty zostávajú
+  zachované, ale nové udalosti tieto stĺpce nevyplňujú a dashboard ich
+  nezobrazuje.
 
   - Hodnoty veľkosti, hmotnosti a elektrónovej čiarovej hustoty označené `~` sú
-  modelové odhady, nie priame merania meteoroidu. Dopplerom odvodené hodnoty
-  radiálnej rýchlosti sú tiež zobrazované s `~`, aby sa odlíšili od nezávislého
-  merania.
+  modelové odhady, nie priame merania meteoroidu.
+
+  - `receiver.frequency_correction_ppm` je konfigurovateľná korekcia. Collector
+  ju pri zostavení príkazu `rtl_sdr -p` zaokrúhli na celé ppm; desatinná časť sa
+  preto do príkazu neprenesie. Hodnota `0` neznamená, že je konkrétny prijímač
+  dokonale naladený. Chyba 1 ppm pri 143,05 MHz zodpovedá približne 143 Hz; pred
+  porovnávaním Dopplerových meraní medzi stanicami treba frekvenčnú chybu každej
+  stanice samostatne kalibrovať.
 
 
   Skóre pre rekord **Strongest Echo** je:
@@ -661,38 +1048,12 @@ body_sk: >-
   Operácia obnoví tabuľky rekordov. Nemaže surové udalosti v `automatic_data`.
 
 
-  ### Migrácia staršej databázy
-
-
-  Skript `migration_old_data.py` vytvorí novú databázu obsahujúcu iba záznamy so
-  stavom `Fall`:
-
-
-  ```bash
-
-  cd ~/meteor-collector
-
-  .venv/bin/python migration_old_data.py input.sqlite3 hlohovec_clean.sqlite3
-
-  ```
-
-
-  Ak cieľový súbor už existuje a zámerne ho chceš nahradiť, pridaj
-  `--overwrite`:
-
-
-  ```bash
-
-  .venv/bin/python migration_old_data.py input.sqlite3 hlohovec_clean.sqlite3
-  --overwrite
-
-  ```
-
 
   ### Testy
 
 
-  Jednotkové testy dashboardu spustíš príkazom:
+  Ak je v pracovnej kópii repozitára prítomný modul `test_dashboard.py`,
+  jednotkové testy dashboardu spustíš príkazom:
 
 
   ```bash
@@ -723,10 +1084,9 @@ body_sk: >-
   nevykonáva rovnaká transformácia opakovane. Pri chybe výpočtu sa použije
   záložná aproximácia a do logu sa zapíše upozornenie.
 
-  - Historické migrácie `LOS_speed`, `radial_wind_ms` a presnosti časových
-  značiek sa evidujú vo `dashboard_metadata` a vykonajú sa iba raz pre danú
-  verziu migrácie. Chýbajúce historické hodnoty `radial_wind_ms` sa dopĺňajú z
-  `freq_shift`; surové udalosti sa nemažú.
+  - Historické hodnoty `LOS_speed` a `radial_wind_ms` zostávajú v databáze
+  nezmenené. Dashboard ich už neprepočítava ani spätne nedopĺňa; surové udalosti
+  sa nemažú.
 
   - Collector používa jedno dlhodobo otvorené SQLite spojenie na zápis udalostí
   a potvrdzuje každú dokončenú udalosť samostatným commitom. WAL umožňuje
@@ -783,20 +1143,22 @@ body_en: >-
   The project consists of two main applications:
 
 
-  - **`collector.py`** – runs the `rtl_power` system utility, processes its
-  spectrum scans, estimates the noise level, monitors the signal around 143.050
-  MHz, and detects meteor echoes. When an event ends, it stores its parameters
-  in SQLite.
+  - **`collector.py`** – runs `rtl_sdr` for continuous raw I/Q acquisition and
+  computes spectrum scans in Python, estimates the noise level, monitors the
+  signal around 143.050 MHz, and detects meteor echoes. When an event ends, it
+  stores its parameters in SQLite.
 
   - `dashboard.py` – provides the web interface through Flask. It incrementally
   loads new database records, maintains a time-limited in-memory cache, updates
   statistics and records, and builds the spectrogram.
 
 
-  Both scripts use the **`hlohovec.sqlite3`** database. The database is created
-  or updated in the same directory as the source files, so its path does not
-  depend on the current working directory or on the directory from which a
-  systemd service is launched.
+  Both scripts load the shared **`station.toml`** configuration file from the
+  project root. Loading and validation are handled by `station_config.py`. The
+  SQLite database filename is also configured there; the default is
+  `hlohovec.sqlite3`. Its path is resolved relative to the project directory, so
+  it does not depend on the current working directory or on the directory from
+  which a systemd service is launched.
 
 
   The dashboard displays, among other things:
@@ -866,7 +1228,7 @@ body_en: >-
 
   - a USB RTL-SDR-compatible receiver,
 
-  - the `rtl_power` system utility from the `rtl-sdr` package,
+  - the `rtl_sdr` utility from the `rtl-sdr` package,
 
   - an antenna and coaxial feed suitable for the received band,
 
@@ -949,49 +1311,385 @@ body_en: >-
   conflict before starting the collector.
 
 
-  ## Collector configuration
+  ## Station and collector configuration
 
 
-  The main reception and detection parameters are defined as constants near the
-  beginning of `collector.py`:
+  All parameters specific to this station are stored in **`station.toml` in the
+  project root**. Both `collector.py` and `dashboard.py` load it through the
+  shared `station_config.py` module. If the file is missing or invalid, the
+  application stops with an explanatory error instead of silently using
+  different values.
 
 
-  | Constant | Default value | Description |
+  The TOML file contains these sections:
 
-  | ----------------- | ----------------------: |
-  ------------------------------------------------------ |
 
-  | `TUNER_GAIN` | `40.2` | tuner gain in dB |
+  | TOML section | Contents |
 
-  | `THRESHOLD_DB` | `12.0` | SNR detection threshold above the estimated noise
-  floor |
+  |---|---|
 
-  | `TARGET_FREQ_HZ` | `143050000` | target frequency, 143.050 MHz |
+  | `[station]` | station ID, display name, country, WGS84 coordinates |
 
-  | `SWEEP_RANGE` | `143.025M:143.075M:20` | scan range and 20 Hz frequency step
+  | `[antenna]` | antenna type, element count, azimuth and elevation |
+
+  | `[receiver]` | manufacturer, model, serial number, tuner gain and PPM
+  correction |
+
+  | `[radar]` | radar name and frequency in Hz |
+
+  | `[acquisition]` | tuning centre, sample rate, I/Q block size, capture queue
+  and FFT parameters |
+
+  | `[detector]` | SNR threshold, monitored/noise bandwidths, minimum and
+  maximum event duration |
+
+  | `[time]` | UTC reference, synchronization service and NTP monitoring
+  interval |
+
+  | `[database]` | SQLite database filename |
+
+  | `[processing]` | event-filter threshold, spectrogram range and diffusion
+  coefficient used by a model estimate |
+
+  | `[dashboard]` | title/subtitle composition, coordinate visibility and
+  backend refresh schedule |
+
+
+  The station is currently configured as follows:
+
+
+  | Parameter | Value |
+
+  |---|---:|
+
+  | Station | Hlohovec (`hlohovec-01`) |
+
+  | WGS84 coordinates | `48.429000° N, 17.800000° E` |
+
+  | Antenna | 3-element Yagi |
+
+  | Azimuth / elevation | `260° / 0°` |
+
+  | Receiver | RTL-SDR Blog V4 |
+
+  | Radar | GRAVES, `143.050 MHz` |
+
+  | Sample rate | `2.4 MS/s` |
+
+  | FFT window | `122880` complex samples (`51.2 ms`) |
+
+  | I/Q block | `4096` bytes |
+
+
+  These are the Hlohovec coordinates previously supplied for this station. For
+  geolocation calculations, they should later be verified at the antenna's exact
+  physical location. Unknown values such as antenna height above ground,
+  polarization and gain are intentionally not guessed.
+
+
+  The dashboard builds its title and subtitle from the same `station.toml` file.
+  Changing the station name, antenna, azimuth, elevation, receiver or radar
+  therefore requires no HTML or Python-code edits. Coordinates are stored in the
+  configuration; their display in the subtitle can be enabled with
+  `dashboard.show_coordinates`.
+
+
+  After editing `station.toml`, restart both the `meteor-collector` and
+  `meteor-dashboard` services because the configuration is loaded at process
+  startup. Changes are not applied automatically to already running processes.
+
+
+  ### Role of `station_config.py`
+
+
+  `station_config.py` is the shared configuration layer, not a separate service.
+  `load_station_config()` reads the TOML file with Python's standard `tomllib`
+  module, checks required sections and fields, and returns the configuration as
+  a dictionary. It raises `StationConfigError` if the file is missing, TOML
+  parsing fails, a required section or field is missing, a value has the wrong
+  type, or selected values fall outside supported ranges. The applications
+  therefore do not silently substitute unrelated defaults when the station
+  configuration is invalid.
+
+
+  Validation includes, among other checks, latitude/longitude ranges, antenna
+  azimuth/elevation, positive frequencies and bandwidths, a positive even I/Q
+  block size, FFT compatibility with the number of complex samples in a block,
+  queue capacity, minimum/maximum event duration, spectrogram dimensions, retry
+  settings, and refresh-minute values from 0 to 59. It also requires
+  `time.reference = "UTC"` and `fft_hop_samples = fft_size`, because the current
+  collector uses non-overlapping FFT windows.
+
+
+  `build_dashboard_identity()` builds the dashboard title and subtitle from the
+  station name, antenna, pointing, receiver, and radar. These groups can be
+  hidden with `show_antenna_information`, `show_receiver_information`, and
+  `show_radar_information`; coordinates are included only when `show_coordinates
+  = true`.
+
+
+  ### Meaning of settings and limits of their use
+
+
+  | Setting | What it controls |
+
+  |---|---|
+
+  | `[station]` | Station identity and coordinates; coordinates may appear in
+  the subtitle but are not used to calculate solar longitude. |
+
+  | `[antenna]` | Antenna description and pointing shown in the subtitle; the
+  application does not electronically control the antenna. |
+
+  | `[receiver]` | Tuner gain and PPM correction passed to `rtl_sdr`;
+  manufacturer/model are also used for display. |
+
+  | `[radar]` | GRAVES reference frequency used for Doppler calculations and
+  displayed in the subtitle. |
+
+  | `[acquisition]` | Receiver tuning, sample rate, synchronous I/Q block size,
+  capture queue capacity, and FFT parameters. |
+
+  | `[detector]` | SNR threshold, target band, noise-estimation band, and
+  minimum duration for a stored echo; maximum duration is used as a dashboard
+  filter. |
+
+  | `[time]` | Requested time reference and NTP status polling interval. This
+  setting does not configure Linux's NTP service itself; the service name is
+  used as configuration metadata and stored with event records. |
+
+  | `[database]` | SQLite filename; relative paths are resolved from the project
+  root. |
+
+  | `[processing]` | Long-event filter, spectrogram years/bins, and diffusion
+  coefficient used in a physical estimate. |
+
+  | `[dashboard]` | Dashboard text, visibility of station information, UTC
+  refresh minutes, and retry count/interval. |
+
+
+  Not every TOML field is a hardware command. For example,
+  `receiver.serial_number` is empty in the current file and the collector does
+  not use it to select a particular USB receiver. `station.latitude_deg`,
+  `station.longitude_deg`, and `coordinate_reference` are stored station
+  metadata; the dashboard's solar-longitude calculation is geocentric and uses
+  the event's UTC time.
+
+
+  ### Current Hlohovec settings
+
+
+  | Parameter | Current value |
+
+  |---|---:|
+
+  | Tuner gain | `40.2 dB` |
+
+  | Frequency correction | `0.0 ppm` (`rtl_sdr` receives a rounded integer
+  value) |
+
+  | Receiver centre frequency | `143.300 MHz` |
+
+  | Sample rate | `2.4 MS/s` |
+
+  | Synchronous I/Q block | `4096 bytes` |
+
+  | Capture queue | `512` blocks |
+
+  | FFT window / hop | `122880` complex samples / `122880` samples |
+
+  | FFT window duration | `51.2 ms` |
+
+  | FFT frequency spacing | `19.53125 Hz` |
+
+  | Detection threshold | `12.0 dB SNR` |
+
+  | Target-band width | `3000 Hz` |
+
+  | Outer noise-estimation band limit | `5000 Hz` from target frequency |
+
+  | Minimum stored echo duration | `100 ms` |
+
+  | Maximum duration accepted by dashboard | less than `50000 ms` |
+
+  | Time reference / synchronisation | `UTC` / `systemd-timesyncd` |
+
+  | NTP monitor | every `30 s` |
+
+  | Database | `hlohovec.sqlite3` (relative to the project root) |
+
+  | Long-event filter | peak/scan ratio at least `0.20` for events of `10 s` or
+  longer |
+
+  | Spectrogram | `5` solar years × `360` bins |
+
+  | Model diffusion coefficient | `2.0 m²/s` |
+
+  | Dashboard title | `Meteor Radar Hlohovec` |
+
+  | Antenna / receiver / radar information | enabled / enabled / enabled |
+
+  | Coordinate display | disabled |
+
+  | Dashboard refresh | UTC minutes `1, 16, 31, 46`; `3` attempts, `10 s` apart
   |
 
-  | `WINDOW_BW_HZ` | `3000` | monitored bandwidth of 3 kHz around the target
-  frequency |
 
-  | `GUARD_BAND_HZ` | `5000` | band used to estimate the noise level |
-
-  | `MIN_DURATION_MS` | `100` | minimum duration of an event stored in the
-  database |
-
-
-  The collector runs `rtl_power` with a `0.2 s` interval. Detection starts when
-  the difference between the maximum power in the monitored band and the
-  estimated noise level reaches at least `12 dB`. An event is stored after it
-  ends, and only if it reaches the minimum duration of `100 ms`.
+  The collector uses `rtl_sdr` for a continuous stream of raw unsigned 8-bit I/Q
+  samples in synchronous mode (`-S`), reading the stream from standard output.
+  At 2.4 MS/s, each FFT window contains 122,880 complex samples, representing
+  51.2 ms of data. One window consists of exactly 60 blocks of 4,096 bytes, so
+  FFT boundaries align with `rtl_sdr` output blocks. Windows do not overlap. A
+  separate reader thread timestamps I/Q block arrivals before DSP processing;
+  the queue holds 512 blocks. If the queue fills, the collector reports an
+  overflow and stops acquisition because processing cannot keep up with incoming
+  data.
 
 
-  After an event ends, the system stores, among other values, the UTC date and
-  time to millisecond precision, duration, number of processed scans, number of
-  local spectral peaks, Doppler frequency shift, maximum SNR, and
-  Doppler-derived velocity values `radial_wind_ms` and `LOS_speed`.
-  `radial_wind_ms` is stored in m/s to two decimal places, while `LOS_speed` is
-  stored in km/s to three decimal places.
+  For each FFT window, the collector applies a Hann window and computes an FFT.
+  The noise floor is the median power in the reference band outside the target
+  band; SNR is the difference between the strongest bin in the target band and
+  that noise floor. The dominant Doppler peak is refined using parabolic
+  interpolation between adjacent FFT bins. The peak count is the number of local
+  maxima in the target band that exceed the configured SNR threshold relative to
+  the estimated noise floor.
+
+
+  ### UTC timestamps and timing accuracy
+
+
+  The RTL-SDR does not attach UTC timestamps to individual samples. The
+  collector receives raw I/Q data in synchronous blocks, records a monotonic
+  arrival time for each block, and maps that time to the Raspberry Pi system UTC
+  clock. It separately stores the sample counter so the order and extent of the
+  data can be reconstructed. All stored timestamps are UTC, regardless of the
+  Linux local timezone.
+
+
+  `fft_window_ms` records the 51.2 ms FFT-window duration. Each scan timestamp
+  is estimated from the arrival time of the final synchronous I/Q block in the
+  window, minus half the FFT interval. A separate reader thread records
+  block-arrival time before FFT processing, so DSP processing time does not
+  shift the timestamp. The sample counter is stored separately so the data order
+  and range can be reconstructed. **51.2 ms is the integration-window duration
+  and 0.853 ms is one input-block duration; neither value guarantees absolute
+  UTC accuracy.** The RTL-SDR Blog V4 does not provide hardware UTC timestamps
+  for I/Q samples. NTP synchronises the Raspberry Pi system clock, but it does
+  not remove variable USB latency or timestamp individual samples inside the
+  RTL-SDR.
+
+
+  #### Existing NTP time synchronisation on Raspberry Pi 5
+
+
+  The station uses the existing `systemd-timesyncd` service and network time
+  protocol (NTP). A GNSS receiver or physical PPS input is not required for
+  normal collector operation. All stored timestamps use UTC, regardless of the
+  Linux local timezone.
+
+
+  Check synchronisation with:
+
+
+  ```bash
+
+  timedatectl status
+
+  timedatectl timesync-status
+
+  ```
+
+
+  The first command should report `System clock synchronized: yes` and `NTP
+  service: active`. The second shows the selected NTP server, offset, root
+  distance, delay, and jitter. The collector reads this information outside the
+  DSP thread every 30 seconds and stores the most recent status in
+  `automatic_data` when a meteor event begins:
+
+
+  - `time_sync_status` – `NTP_SYNCED`, `UNSYNCED`, or `UNKNOWN`,
+
+  - `time_sync_reference` and `ntp_server` – time reference and server reported
+  by the system,
+
+  - `ntp_offset_ns` – reported system-clock offset in nanoseconds,
+
+  - `ntp_root_distance_ns`, `ntp_delay_ns`, and `ntp_jitter_ns` – additional NTP
+  metrics,
+
+  - `time_sync_service` – system time service (`systemd-timesyncd`).
+
+
+  These fields describe the NTP state at the beginning of an event; they do not
+  measure USB receiver-path latency. `Offset`, `Root distance`, and `Jitter` are
+  live NTP estimates, not a guarantee of absolute timestamp accuracy. For
+  example, an offset below 1 ms does not by itself prove that every captured
+  sample has less than 1 ms UTC error.
+
+
+  A quick station check is also available through `check_ntp_sync.sh`:
+
+
+  ```bash
+
+  chmod +x check_ntp_sync.sh
+
+  ./check_ntp_sync.sh
+
+  ```
+
+
+  The script only reads and reports the system status; it does not change NTP
+  configuration or install services.
+
+
+  **Measurement limitation:** The RTL-SDR Blog V4 does not provide a hardware
+  timestamp attached to each I/Q sample. The collector therefore estimates each
+  FFT-window time from the arrival of I/Q blocks at the host and the Raspberry
+  Pi UTC clock. USB and software latency must be measured and calibrated
+  separately before claiming that two stations have precisely aligned
+  signal-capture times. The 1 ppm TCXO in the RTL-SDR Blog V4 stabilises
+  frequency, not UTC time.
+
+
+  When an event ends, its summary is stored in `automatic_data`; each FFT scan
+  belonging to that event is stored separately in `event_scans`. This table
+  retains each scan's UTC timestamp, sample counter, Doppler shift in Hz, SNR,
+  noise level, and spectral peak count. `peaks_count` in `automatic_data` is the
+  sum of local spectral peaks across the event's scans; it is not the number of
+  meteors or fragments.
+
+
+  #### Lifecycle of a detected event
+
+
+  The collector starts an event when the maximum SNR in the target band for an
+  FFT scan reaches or exceeds `detector.threshold_db`. Subsequent
+  above-threshold scans are added to the same event. The event ends at the first
+  scan below the threshold; its summary and all scan rows are written to the
+  database in one transaction. An event shorter than `minimum_duration_ms` is
+  not stored. On a normal shutdown, the currently active partial event is also
+  persisted.
+
+
+  `maximum_duration_ms` is not a timer that forcibly stops acquisition in the
+  collector. In the current implementation, the dashboard uses it as an upper
+  limit when selecting meteor events: records with a duration equal to or
+  greater than 50 seconds are excluded from dashboard statistics, charts, the
+  spectrogram, and new record histories.
+
+
+  For events lasting at least 10 seconds, an additional `peaks_count /
+  lasting_scans` ratio is checked. An event is rejected if it has no peaks or if
+  this ratio is below `processing.non_meteor_low_peak_ratio`. Shorter events do
+  not go through this additional ratio filter. The dashboard processes only
+  records with status `Fall`. The `blocked_events` table also records an
+  explicit exclusion for the known historical record with ID `534`.
+
+
+  New events no longer calculate `LOS_speed` or `radial_wind_ms`. The
+  identically named database columns remain only to preserve historical values.
+  They are left empty for new events.
 
 
   ## Running manually
@@ -1045,11 +1743,25 @@ body_en: >-
   ```
 
 
-  The backend loads records at startup and then checks for new records every 15
-  minutes, at minutes `00`, `15`, `30`, and `45`. The web page refreshes
-  statistics and charts every 60 seconds; it fetches the spectrogram from the
-  API every 15 minutes. The backend rebuilds the spectrogram only when new valid
-  events arrive or when its retention range changes.
+  The backend performs its first data load when the dashboard starts, then
+  refreshes its state every 15 minutes in UTC, one minute after each
+  quarter-hour boundary (`00:01`, `00:16`, `00:31`, and `00:46`). These are UTC
+  minutes; local Slovak time differs by a whole-hour offset depending on
+  standard/daylight saving time, not by a change in the minute values. The
+  one-minute grace period lets the collector finish and store an echo that began
+  just before a quarter-hour boundary. After a successful refresh, the backend
+  sends a Server-Sent Events notification (`/api/updates`) to connected
+  dashboards. The browser then makes one `/api/data` request to refresh
+  statistics, charts, records, and the spectrogram together. It does not poll
+  the full data endpoint every 60 seconds. An SSE keep-alive comment is sent
+  after 20 seconds of inactivity; this is not a data refresh. If a refresh
+  fails, the backend retries according to `refresh_retry_count` and
+  `refresh_retry_delay_seconds` (currently three attempts in total, 10 seconds
+  apart). If all attempts fail, no new revision is published and clients retain
+  the last valid snapshot. When a page is first opened, data is loaded
+  immediately; loading is repeated when the tab becomes visible again. The
+  backend recalculates the spectrogram when new valid events arrive, the
+  retention range changes, or on initialisation.
 
 
   ## Running as systemd services
@@ -1121,7 +1833,7 @@ body_en: >-
 
 
   When stopped, the collector handles the interrupt signal and terminates the
-  `rtl_power` subprocess as well; this is why the unit uses `SIGINT`.
+  `rtl_sdr` subprocess as well; this is why the unit uses `SIGINT`.
 
 
   ### 2. Dashboard service
@@ -1249,6 +1961,8 @@ body_en: >-
 
   GET /api/data
 
+  GET /api/updates
+
   GET /api/bin?r=<row>&c=<bin>
 
   ```
@@ -1256,12 +1970,15 @@ body_en: >-
 
   - `/` – the dashboard web interface.
 
-  - `/api/data` – statistics, records, chart data, and spectrogram data.
+  - `/api/data` – statistics, records, chart data, spectrogram data, and the
+  published update revision.
+
+  - `/api/updates` – Server-Sent Events notification sent after a successful
+  backend refresh.
 
   - `/api/bin` – details of events in the selected spectrogram bin. The `r` and
   `c` parameters specify the row and bin indices; invalid values return HTTP
-  `400`. The response includes, among other fields, the Doppler shift,
-  `radial_wind_ms`, `LOS_speed`, SNR, and peak count.
+  `400`. The response includes the Doppler shift, SNR, and peak count.
 
 
   The spectrogram tooltip displays both the intensity and the actual number of
@@ -1285,17 +2002,23 @@ body_en: >-
   ## Database and event processing
 
 
-  The `hlohovec.sqlite3` database is located next to the scripts. The collector
-  creates and writes to the `automatic_data` table; the dashboard reads measured
-  events and maintains derived record and metadata tables.
+  The SQLite database file configured in `[database].filename` in `station.toml`
+  is located relative to the project directory. Its default name is
+  `hlohovec.sqlite3`. The collector creates and writes to the `automatic_data`
+  table; the dashboard reads measured events and maintains derived record and
+  metadata tables.
 
 
   The main tables include:
 
 
   - `automatic_data` – measured events, including UTC date and time, duration,
-  peak and scan counts, Doppler shift, maximum SNR, `radial_wind_ms`, and
-  `LOS_speed`,
+  peak and scan counts, Doppler shift, maximum SNR, and NTP synchronisation
+  metadata; the historical `radial_wind_ms` and `LOS_speed` columns are retained
+  but are no longer calculated for new events,
+
+  - `event_scans` – individual 51.2 ms FFT scans for each event, including
+  sample counter, UTC timestamp, Doppler shift, SNR, and peak count,
 
   - `top_meteor_records` – the sequence of **Longest Echo** records,
 
@@ -1308,7 +2031,14 @@ body_en: >-
 
 
   The collector uses SQLite write-ahead logging (WAL), allowing the dashboard to
-  read the database while the collector writes new events.
+  read the database while the collector writes new events. At startup, the
+  dashboard checks the schema and adds missing columns and derived tables when
+  needed; it does not delete raw events. Record histories are derived tables:
+  they retain successive all-time record-breakers, not every meteor. When the
+  calculation-model version changes (currently `7`), the dashboard rebuilds
+  these histories from available events. Records are evaluated across the
+  database; the time-limited in-memory cache used for statistics and the
+  spectrogram is separate and does not delete database rows.
 
 
   ### Event filtering
@@ -1317,9 +2047,9 @@ body_en: >-
   The dashboard evaluates events with the `Fall` status. It excludes invalid or
   suspicious records, including events with zero or negative duration, events
   lasting **50 seconds or longer**, and certain long events with too few
-  spectral peaks relative to the number of scans. The Doppler-derived
-  `LOS_speed` value is not used as a hard threshold for deciding whether an
-  event is a meteor.
+  spectral peaks relative to the number of scans. The historical `LOS_speed` and
+  `radial_wind_ms` columns are not used for filtering or new physical
+  calculations.
 
 
   ### Meaning of measured and derived values
@@ -1333,18 +2063,32 @@ body_en: >-
   - **Doppler** – frequency shift of the dominant spectral peak relative to
   143.050 MHz.
 
-  - **Radial wind (`radial_wind_ms`)** – the radial velocity component derived
-  from the Doppler frequency shift and stored in m/s. The column name is
-  historical; this is not an independent measurement of atmospheric wind.
+  - **`freq_shift_hz`** – estimated dominant-peak Doppler shift in Hz; a
+  separate value is stored for every FFT scan in `event_scans`.
 
-  - **LOS speed (`LOS_speed`)** – the same Doppler-derived radial velocity
-  component expressed in km/s. It is not a direct measurement of the meteoroid's
-  total velocity or of atmospheric wind.
+  - **`peaks_count`** – sum of local spectral peaks above the detection
+  threshold across all scans in one event. It is not a count of meteors,
+  fragments, or meteor trails.
+
+  - **NTP metadata** – synchronisation state, server, and
+  offset/root-distance/delay/jitter estimates captured at the beginning of the
+  event. These do not measure USB I/Q path latency.
+
+  - **Legacy `radial_wind_ms` and `LOS_speed`** – historical Doppler-derived
+  values based on a monostatic approximation. They are not independent
+  measurements of atmospheric wind or the meteoroid's total velocity. Existing
+  values are preserved, but new events leave these columns empty and the
+  dashboard does not display them.
 
   - Values for size, mass, and electron line density marked with `~` are model
-  estimates, not direct measurements of a meteoroid. Doppler-derived radial
-  velocity values are also displayed with `~` to distinguish them from
-  independent measurements.
+  estimates, not direct measurements of a meteoroid.
+
+  - `receiver.frequency_correction_ppm` is configurable. When building the
+  `rtl_sdr -p` command, the collector rounds it to a whole ppm; fractional ppm
+  is therefore not passed to the command. A value of `0` does not mean that a
+  particular receiver is perfectly tuned. A 1 ppm error at 143.05 MHz
+  corresponds to approximately 143 Hz; each station's frequency error must be
+  calibrated separately before comparing Doppler measurements across stations.
 
 
   The score used for the **Strongest Echo** record is:
@@ -1402,38 +2146,12 @@ body_en: >-
   `automatic_data`.
 
 
-  ### Migrating an older database
-
-
-  The `migration_old_data.py` script creates a new database containing only
-  records with the `Fall` status:
-
-
-  ```bash
-
-  cd ~/meteor-collector
-
-  .venv/bin/python migration_old_data.py input.sqlite3 hlohovec_clean.sqlite3
-
-  ```
-
-
-  If the destination file already exists and you intentionally want to replace
-  it, add `--overwrite`:
-
-
-  ```bash
-
-  .venv/bin/python migration_old_data.py input.sqlite3 hlohovec_clean.sqlite3
-  --overwrite
-
-  ```
-
 
   ### Tests
 
 
-  Run the dashboard unit tests with:
+  If `test_dashboard.py` is present in the checked-out repository, run the
+  dashboard unit tests with:
 
 
   ```bash
@@ -1464,10 +2182,9 @@ body_en: >-
   multiple events on the same day. If the calculation fails, a fallback
   approximation is used and a warning is written to the log.
 
-  - Historical migrations for `LOS_speed`, `radial_wind_ms`, and timestamp
-  precision are tracked in `dashboard_metadata` and are run only once for each
-  migration version. Missing historical `radial_wind_ms` values are derived from
-  `freq_shift`; raw events are not deleted.
+  - Historical `LOS_speed` and `radial_wind_ms` values are preserved exactly as
+  stored. The dashboard no longer recalculates or backfills these legacy values;
+  raw events are not deleted.
 
   - The collector keeps one long-lived SQLite connection for writing events and
   commits each completed event separately. WAL allows the dashboard to read
