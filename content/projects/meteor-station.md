@@ -302,7 +302,7 @@ body_sk: >-
 
   | Frekvenčný krok FFT | `19.53125 Hz` |
 
-  | I/Q blok | `4096` bajtov |
+  | I/Q blok | `102400` bajtov |
 
 
   Súradnice sú hodnoty Hlohovca, ktoré boli predtým poskytnuté pre túto stanicu.
@@ -461,10 +461,10 @@ body_sk: >-
 
   | Vzorkovacia frekvencia | `1.0 MS/s` |
 
-  | Synchronný I/Q blok | `4096 bajtov` (`2048` komplexných vzoriek; `2.048 ms`)
-  |
+  | Synchronný I/Q blok | `102400 bajtov` (`51200` komplexných vzoriek; `51.2
+  ms`) |
 
-  | Front zachytávania | `256` blokov (približne `524.3 ms` I/Q dát) |
+  | Front zachytávania | `32` blokov (približne `1638.4 ms` I/Q dát) |
 
   | FFT okno / hop | `51200` komplexných vzoriek / `51200` vzoriek |
 
@@ -472,12 +472,12 @@ body_sk: >-
 
   | Frekvenčný krok FFT | `19.53125 Hz` |
 
-  | Prah začatia udalosti | `12.0 dB SNR` |
+  | Prah začatia udalosti | `14.0 dB SNR` |
 
   | Prah pokračovania udalosti | `11.0 dB SNR` |
 
   | Tolerované slabé skeny za sebou | `1`; udalosť sa ukončí pri druhom po sebe
-  idúcom skene pod `9 dB` |
+  idúcom skene pod `11 dB` |
 
   | Šírka cieľového pásma | celkovo `5000 Hz` (`±2500 Hz` okolo GRAVES) |
 
@@ -514,14 +514,15 @@ body_sk: >-
   Collector používa `rtl_sdr` na kontinuálny tok surových prekladaných
   8-bitových I/Q vzoriek v synchronnom režime (`-S`) a číta ho cez štandardný
   výstup. Pri vzorkovacej frekvencii 1,0 MS/s obsahuje FFT okno 51 200
-  komplexných vzoriek, teda 51,2 ms dát. Jedno okno tvorí presne 25 blokov po 4
-  096 bajtov (2 048 komplexných vzoriek na blok); hranice FFT okien sa preto
-  zarovnávajú na bloky `rtl_sdr`. Jeden vstupný blok predstavuje 2,048 ms
-  signálu. Okná sa neprekrývajú. Samostatné vlákno označuje príchod I/Q blokov
-  časom ešte pred DSP spracovaním; front má kapacitu 256 blokov, čo zodpovedá
-  približne 524,3 ms vstupných dát. Samotný I/Q tok predstavuje približne 2 MB/s
-  bez započítania réžie aplikácie. Ak sa front zaplní, collector zaznamená chybu
-  pretečenia a zastaví akvizíciu, pretože spracovanie nestíha prijímať dáta.
+  komplexných vzoriek, teda 51,2 ms dát. Každé FFT okno tvorí presne jeden blok
+  s veľkosťou 102 400 bajtov (51 200 komplexných vzoriek), takže každý výstupný
+  blok `rtl_sdr` sa zarovnáva s jedným FFT oknom. Jeden vstupný blok predstavuje
+  51,2 ms signálu. Okná sa neprekrývajú. Samostatné vlákno označuje príchod I/Q
+  blokov časom ešte pred DSP spracovaním; front má kapacitu 32 blokov, čo
+  zodpovedá približne 1 638,4 ms vstupných dát. Samotný I/Q tok predstavuje
+  približne 2 MB/s bez započítania réžie aplikácie. Ak sa front zaplní,
+  collector zaznamená chybu pretečenia a zastaví akvizíciu, pretože spracovanie
+  nestíha prijímať dáta.
 
 
   Pre každé FFT okno sa vytvorí Hannovo okno a vypočíta FFT. Pri vzorkovacej
@@ -555,9 +556,9 @@ body_sk: >-
   sa odpočíta polovica FFT intervalu. Čas príchodu zaznamenáva samostatné vlákno
   ešte pred výpočtom FFT, aby čas DSP spracovania neposúval časovú značku.
   Počítadlo vzoriek sa uchováva oddelene na rekonštrukciu rozsahu dát. **51,2 ms
-  je dĺžka integračného okna; 2,048 ms je trvanie jedného vstupného bloku. Ani
-  jedna z týchto hodnôt nie je zárukou absolútnej UTC presnosti.** RTL-SDR Blog
-  V4 neposkytuje hardvérové UTC časové značky I/Q vzoriek. NTP synchronizuje
+  je dĺžka integračného okna aj trvanie jedného vstupného bloku. Ani jedna z
+  týchto hodnôt nie je zárukou absolútnej UTC presnosti.** RTL-SDR Blog V4
+  neposkytuje hardvérové UTC časové značky I/Q vzoriek. NTP synchronizuje
   systémové hodiny Raspberry Pi, ale neodstráni premenlivé oneskorenie USB ani
   neoznačí jednotlivé vzorky časom priamo v prijímači.
 
@@ -645,17 +646,18 @@ body_sk: >-
 
 
   Collector vytvorí novú udalosť, keď FFT sken dosiahne alebo prekročí
-  `detector.threshold_db` (aktuálne 12 dB SNR). Počas aktívnej udalosti sa do
+  `detector.threshold_db` (aktuálne 14 dB SNR). Počas aktívnej udalosti sa do
   nej pridávajú aj skeny s hodnotou aspoň `detector.continue_threshold_db`
-  (aktuálne 9 dB), hoci nedosahujú počiatočný prah 12 dB. Sken pod prahom
+  (aktuálne 11 dB), hoci nedosahujú počiatočný prah 14 dB. Sken pod prahom
   pokračovania sa do `event_scans` nepridá; prvý po sebe idúci slabý sken sa
   toleruje, ale po dosiahnutí nakonfigurovaného počtu po sebe idúcich slabých
   skenov (aktuálne dva) sa udalosť ukončí a uloží. Ak sa signál pred dosiahnutím
-  tohto limitu vráti aspoň na 9 dB, počítadlo slabých skenov sa vynuluje a
-  udalosť pokračuje. Signál v rozsahu 9–12 dB teda môže pokračovať v už aktívnej
-  udalosti, ale nemôže založiť novú. Súhrn udalosti a zachované riadky skenov sa
-  zapíšu do SQLite v jednej transakcii. Segment kratší než `minimum_duration_ms`
-  sa neuloží. Pri korektnom vypnutí sa uloží aj práve rozpracovaný segment.
+  tohto limitu vráti aspoň na 11 dB, počítadlo slabých skenov sa vynuluje a
+  udalosť pokračuje. Signál v rozsahu 11–14 dB teda môže pokračovať v už
+  aktívnej udalosti, ale nemôže založiť novú. Súhrn udalosti a zachované riadky
+  skenov sa zapíšu do SQLite v jednej transakcii. Segment kratší než
+  `minimum_duration_ms` sa neuloží. Pri korektnom vypnutí sa uloží aj práve
+  rozpracovaný segment.
 
 
   `maximum_duration_ms` collector vynucuje ako maximálne trvanie jedného
@@ -1494,7 +1496,7 @@ body_en: >-
 
   | FFT bin spacing | `19.53125 Hz` |
 
-  | I/Q block | `4096` bytes |
+  | I/Q block | `102400` bytes |
 
 
   These are the Hlohovec coordinates previously supplied for this station. For
@@ -1656,9 +1658,10 @@ body_en: >-
 
   | Sample rate | `1.0 MS/s` |
 
-  | Synchronous I/Q block | `4096 bytes` (`2048` complex samples; `2.048 ms`) |
+  | Synchronous I/Q block | `102400 bytes` (`51200` complex samples; `51.2 ms`)
+  |
 
-  | Capture queue | `256` blocks (about `524.3 ms` of I/Q data) |
+  | Capture queue | `32` blocks (about `1638.4 ms` of I/Q data) |
 
   | FFT window / hop | `51200` complex samples / `51200` samples |
 
@@ -1666,12 +1669,12 @@ body_en: >-
 
   | FFT frequency-bin spacing | `19.53125 Hz` |
 
-  | Event start threshold | `12.0 dB SNR` |
+  | Event start threshold | `14.0 dB SNR` |
 
   | Event continuation threshold | `11.0 dB SNR` |
 
   | Consecutive weak frames tolerated | `1`; the event ends on the second
-  consecutive frame below `9 dB` |
+  consecutive frame below `11 dB` |
 
   | Target-band width | `5000 Hz` total (`±2500 Hz` around GRAVES) |
 
@@ -1709,11 +1712,11 @@ body_en: >-
   The collector uses `rtl_sdr` for a continuous stream of raw unsigned 8-bit
   interleaved I/Q samples in synchronous mode (`-S`), reading the stream from
   standard output. At 1.0 MS/s, each FFT window contains 51,200 complex samples,
-  representing 51.2 ms of data. One window consists of exactly 25 blocks of
-  4,096 bytes (2,048 complex samples per block), so FFT boundaries align with
-  `rtl_sdr` output blocks. Each input block represents 2.048 ms of signal.
+  representing 51.2 ms of data. Each FFT window consists of exactly one
+  102,400-byte block (51,200 complex samples), so every `rtl_sdr` output block
+  aligns with one FFT window. Each input block represents 51.2 ms of signal.
   Windows do not overlap. A separate reader thread timestamps I/Q block arrivals
-  before DSP processing; the queue holds 256 blocks, equivalent to about 524.3
+  before DSP processing; the queue holds 32 blocks, equivalent to about 1,638.4
   ms of input. The raw I/Q stream is approximately 2 MB/s before application
   overhead. If the queue fills, the collector reports an overflow and stops
   acquisition because processing cannot keep up with incoming data.
@@ -1753,12 +1756,12 @@ body_en: >-
   window, minus half the FFT interval. A separate reader thread records
   block-arrival time before FFT processing, so DSP processing time does not
   shift the timestamp. The sample counter is stored separately so the data order
-  and range can be reconstructed. **51.2 ms is the integration-window duration
-  and 2.048 ms is one input-block duration; neither value guarantees absolute
-  UTC accuracy.** The RTL-SDR Blog V4 does not provide hardware UTC timestamps
-  for I/Q samples. NTP synchronises the Raspberry Pi system clock, but it does
-  not remove variable USB latency or timestamp individual samples inside the
-  RTL-SDR.
+  and range can be reconstructed. **51.2 ms is both the integration-window
+  duration and the duration represented by one input block; neither value
+  guarantees absolute UTC accuracy.** The RTL-SDR Blog V4 does not provide
+  hardware UTC timestamps for I/Q samples. NTP synchronises the Raspberry Pi
+  system clock, but it does not remove variable USB latency or timestamp
+  individual samples inside the RTL-SDR.
 
 
   #### Existing NTP time synchronisation on Raspberry Pi 5
@@ -1846,14 +1849,14 @@ body_en: >-
 
 
   The collector starts a new event when an FFT scan reaches
-  `detector.threshold_db` or higher (currently 12 dB SNR). Once an event is
-  active, scans at or above `detector.continue_threshold_db` (currently 9 dB)
-  are added to it, even when they are below the 12 dB start threshold. A scan
+  `detector.threshold_db` or higher (currently 14 dB SNR). Once an event is
+  active, scans at or above `detector.continue_threshold_db` (currently 11 dB)
+  are added to it, even when they are below the 14 dB start threshold. A scan
   below the continuation threshold is not added to `event_scans`; the first
   consecutive weak scan is tolerated, while the event is ended and persisted
   when the configured number of consecutive weak scans is reached (currently
   two). If the signal recovers to the continuation threshold before that limit,
-  the weak-frame counter is reset and the event continues. A signal in the 9–12
+  the weak-frame counter is reset and the event continues. A signal in the 11–14
   dB range can therefore continue an existing event but cannot start a new one.
   The event summary and its retained scan rows are written to SQLite in one
   transaction. An event segment shorter than `minimum_duration_ms` is not
