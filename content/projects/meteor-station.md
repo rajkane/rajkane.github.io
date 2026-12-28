@@ -283,9 +283,13 @@ body_sk: >-
 
   | Radar | GRAVES, `143.050 MHz` |
 
-  | Vzorkovacia frekvencia | `2.4 MS/s` |
+  | Stredná frekvencia prijímača | `143.040 MHz` |
 
-  | FFT okno | `122880` komplexných vzoriek (`51.2 ms`) |
+  | Vzorkovacia frekvencia | `1.0 MS/s` |
+
+  | FFT okno | `51200` komplexných vzoriek (`51.2 ms`) |
+
+  | Frekvenčný krok FFT | `19.53125 Hz` |
 
   | I/Q blok | `4096` bajtov |
 
@@ -322,11 +326,13 @@ body_sk: >-
   Validácia okrem iného kontroluje rozsahy zemepisnej šírky a dĺžky, azimut a
   eleváciu antény, kladné frekvencie a šírky pásiem, kladnú a párnu veľkosť I/Q
   bloku, kompatibilitu veľkosti FFT s počtom komplexných vzoriek v bloku,
-  kapacitu frontu, minimálne a maximálne trvanie, rozmery spektrogramu, retry
-  parametre, zoznam minút aktualizácie v rozsahu 0–59 a položky meteorických
-  rojov (jedinečný kód, názov a slnečnú dĺžku v rozsahu 0–360°). Vyžaduje tiež
-  `time.reference = "UTC"` a `fft_hop_samples = fft_size`, pretože aktuálny
-  collector používa neprekrývajúce sa FFT okná.
+  kapacitu frontu, minimálne a maximálne trvanie, hodnoty SNR hysterézie,
+  rozmery spektrogramu, retry parametre, zoznam minút aktualizácie v rozsahu
+  0–59 a položky meteorických rojov (jedinečný kód, názov a slnečnú dĺžku v
+  rozsahu 0–360°). Overuje tiež, či cieľové a šumové pásmo ležia v rámci
+  vzorkovaného Nyquistovho intervalu a či stredová DC frekvencia neleží v pásme
+  referenčného šumu. Vyžaduje `time.reference = "UTC"` a `fft_hop_samples =
+  fft_size`, pretože collector používa neprekrývajúce sa FFT okná.
 
 
   Funkcia `build_dashboard_identity()` skladá titulok a podtitulok z názvu
@@ -358,8 +364,9 @@ body_sk: >-
   | `[acquisition]` | Ladenie prijímača, vzorkovaciu frekvenciu, veľkosť
   synchronného I/Q bloku, kapacitu frontu a parametre FFT. |
 
-  | `[detector]` | Prah SNR, sledované pásmo, pásmo na odhad šumu a minimálne
-  trvanie uloženého echa; maximálne trvanie používa dashboard ako filter. |
+  | `[detector]` | Prah SNR na začatie a pokračovanie udalosti, tolerovaný počet
+  slabých skenov, cieľové/šumové pásma a minimálne/maximálne trvanie segmentu
+  udalosti. |
 
   | `[time]` | Požadovanú časovú referenciu a interval obnovovania údajov NTP.
   Nastavenie samo nekonfiguruje službu NTP v Linuxe; názov služby sa používa ako
@@ -437,29 +444,39 @@ body_sk: >-
   | Frekvenčná korekcia | `0.0 ppm` (príkaz `rtl_sdr` dostáva zaokrúhlenú
   celočíselnú hodnotu) |
 
-  | Stredná frekvencia prijímača | `143.300 MHz` |
+  | Stredná frekvencia prijímača | `143.040 MHz` |
 
-  | Vzorkovacia frekvencia | `2.4 MS/s` |
+  | Odstup GRAVES od stredu prijímača | `+10 kHz` (nad stredom FFT/DC) |
 
-  | Synchronný I/Q blok | `4096 bytes` |
+  | Vzorkovacia frekvencia | `1.0 MS/s` |
 
-  | Front zachytávania | `512` blokov |
+  | Synchronný I/Q blok | `4096 bajtov` (`2048` komplexných vzoriek; `2.048 ms`)
+  |
 
-  | FFT okno / hop | `122880` komplexných vzoriek / `122880` vzoriek |
+  | Front zachytávania | `256` blokov (približne `524.3 ms` I/Q dát) |
+
+  | FFT okno / hop | `51200` komplexných vzoriek / `51200` vzoriek |
 
   | Dĺžka FFT okna | `51.2 ms` |
 
   | Frekvenčný krok FFT | `19.53125 Hz` |
 
-  | Prah detekcie | `12.0 dB SNR` |
+  | Prah začatia udalosti | `12.0 dB SNR` |
 
-  | Šírka cieľového pásma | `3000 Hz` |
+  | Prah pokračovania udalosti | `9.0 dB SNR` |
 
-  | Vonkajšia hranica pásma odhadu šumu | `5000 Hz` od cieľovej frekvencie |
+  | Tolerované slabé skeny za sebou | `1`; udalosť sa ukončí pri druhom po sebe
+  idúcom skene pod `9 dB` |
 
-  | Minimálne trvanie uloženého echa | `100 ms` |
+  | Šírka cieľového pásma | celkovo `5000 Hz` (`±2500 Hz` okolo GRAVES) |
 
-  | Maximálne trvanie akceptované dashboardom | menej než `50000 ms` |
+  | Vonkajšia hranica pásma odhadu šumu | `7000 Hz` od frekvencie GRAVES;
+  referenčné biny ležia mimo cieľového pásma |
+
+  | Minimálne trvanie uloženého segmentu | `100 ms` |
+
+  | Maximálne trvanie segmentu | `50000 ms`; dlhšiu súvislú udalosť collector
+  rozdelí |
 
   | Časová referencia / synchronizácia | `UTC` / `systemd-timesyncd` |
 
@@ -483,22 +500,33 @@ body_sk: >-
   | Obnova dashboardu | UTC minúty `1, 16, 31, 46`; `3` pokusy, odstup `10 s` |
 
 
-  Collector používa `rtl_sdr` na kontinuálny tok surových 8-bitových I/Q vzoriek
-  v synchronnom režime (`-S`) a číta ho cez štandardný výstup. Pri vzorkovacej
-  frekvencii 2,4 MS/s obsahuje FFT okno 122 880 komplexných vzoriek, teda 51,2
-  ms dát. Jedno okno tvorí presne 60 blokov po 4 096 bajtov; hranice FFT okien
-  sa preto zarovnávajú na bloky `rtl_sdr`. Okná sa neprekrývajú. Samostatné
-  vlákno označuje príchod I/Q blokov časom ešte pred DSP spracovaním; front má
-  kapacitu 512 blokov. Ak sa front zaplní, collector zaznamená chybu pretečenia
-  a zastaví akvizíciu, pretože spracovanie nestíha prijímať dáta.
+  Collector používa `rtl_sdr` na kontinuálny tok surových prekladaných
+  8-bitových I/Q vzoriek v synchronnom režime (`-S`) a číta ho cez štandardný
+  výstup. Pri vzorkovacej frekvencii 1,0 MS/s obsahuje FFT okno 51 200
+  komplexných vzoriek, teda 51,2 ms dát. Jedno okno tvorí presne 25 blokov po 4
+  096 bajtov (2 048 komplexných vzoriek na blok); hranice FFT okien sa preto
+  zarovnávajú na bloky `rtl_sdr`. Jeden vstupný blok predstavuje 2,048 ms
+  signálu. Okná sa neprekrývajú. Samostatné vlákno označuje príchod I/Q blokov
+  časom ešte pred DSP spracovaním; front má kapacitu 256 blokov, čo zodpovedá
+  približne 524,3 ms vstupných dát. Samotný I/Q tok predstavuje približne 2 MB/s
+  bez započítania réžie aplikácie. Ak sa front zaplní, collector zaznamená chybu
+  pretečenia a zastaví akvizíciu, pretože spracovanie nestíha prijímať dáta.
 
 
-  Pre každé FFT okno sa vytvorí Hannovo okno a vypočíta FFT. Šumová úroveň je
-  medián výkonu v referenčnom pásme mimo cieľového pásma; SNR je rozdiel medzi
-  najsilnejším binom v cieľovom pásme a touto úrovňou šumu. Dopplerov posun
-  dominantného maxima sa spresňuje parabolickou interpoláciou medzi susednými
-  FFT binmi. Počet peakov je počet lokálnych maxím v cieľovom pásme, ktoré
-  prekročia prah SNR voči odhadnutému šumu.
+  Pre každé FFT okno sa vytvorí Hannovo okno a vypočíta FFT. Pri vzorkovacej
+  frekvencii 1,0 MS/s a 51 200 vzorkách je frekvenčný krok FFT 19,53125 Hz,
+  rovnako ako v predchádzajúcej konfigurácii 2,4 MS/s a 122 880 vzoriek.
+  Zachovávame teda integračný interval 51,2 ms aj neprekrývajúci sa krok, ale
+  spracúvame menej I/Q vzoriek. Cieľové pásmo má celkovú šírku 5 000 Hz (±2 500
+  Hz okolo 143,050 MHz). Šumová úroveň je medián výkonu v referenčných binoch
+  mimo cieľového pásma a najviac 7 000 Hz od frekvencie GRAVES. Pri stredovej
+  frekvencii prijímača 143,040 MHz leží GRAVES 10 kHz nad stredom FFT (DC);
+  najbližší okraj referenčného šumového pásma je 3 kHz nad DC. SNR je rozdiel
+  medzi najsilnejším binom v cieľovom pásme a odhadnutou úrovňou šumu. Dopplerov
+  posun dominantného maxima sa spresňuje parabolickou interpoláciou medzi
+  susednými FFT binmi; interpolácia nemení základný krok FFT binov. Počet peakov
+  je počet lokálnych maxím v cieľovom pásme, ktoré prekročia konfigurovaný prah
+  SNR voči odhadnutému šumu.
 
 
   ### Časové značky a UTC
@@ -516,7 +544,7 @@ body_sk: >-
   sa odpočíta polovica FFT intervalu. Čas príchodu zaznamenáva samostatné vlákno
   ešte pred výpočtom FFT, aby čas DSP spracovania neposúval časovú značku.
   Počítadlo vzoriek sa uchováva oddelene na rekonštrukciu rozsahu dát. **51,2 ms
-  je dĺžka integračného okna; 0,853 ms je trvanie jedného vstupného bloku. Ani
+  je dĺžka integračného okna; 2,048 ms je trvanie jedného vstupného bloku. Ani
   jedna z týchto hodnôt nie je zárukou absolútnej UTC presnosti.** RTL-SDR Blog
   V4 neposkytuje hardvérové UTC časové značky I/Q vzoriek. NTP synchronizuje
   systémové hodiny Raspberry Pi, ale neodstráni premenlivé oneskorenie USB ani
@@ -605,19 +633,27 @@ body_sk: >-
   #### Životný cyklus detegovanej udalosti
 
 
-  Collector vytvorí udalosť pri prvom FFT skene, ktorého maximálne SNR v
-  cieľovom pásme dosiahne alebo prekročí `detector.threshold_db`. Ďalšie
-  nadprahové skeny pridáva do tej istej udalosti. Udalosť sa ukončí pri prvom
-  skene pod prahom; jej súhrn a všetky skeny sa zapíšu do databázy v jednej
-  transakcii. Udalosť kratšia než `minimum_duration_ms` sa neuloží. Pri
-  korektnom vypnutí sa uloží aj práve rozpracovaná udalosť.
+  Collector vytvorí novú udalosť, keď FFT sken dosiahne alebo prekročí
+  `detector.threshold_db` (aktuálne 12 dB SNR). Počas aktívnej udalosti sa do
+  nej pridávajú aj skeny s hodnotou aspoň `detector.continue_threshold_db`
+  (aktuálne 9 dB), hoci nedosahujú počiatočný prah 12 dB. Sken pod prahom
+  pokračovania sa do `event_scans` nepridá; prvý po sebe idúci slabý sken sa
+  toleruje, ale po dosiahnutí nakonfigurovaného počtu po sebe idúcich slabých
+  skenov (aktuálne dva) sa udalosť ukončí a uloží. Ak sa signál pred dosiahnutím
+  tohto limitu vráti aspoň na 9 dB, počítadlo slabých skenov sa vynuluje a
+  udalosť pokračuje. Signál v rozsahu 9–12 dB teda môže pokračovať v už aktívnej
+  udalosti, ale nemôže založiť novú. Súhrn udalosti a zachované riadky skenov sa
+  zapíšu do SQLite v jednej transakcii. Segment kratší než `minimum_duration_ms`
+  sa neuloží. Pri korektnom vypnutí sa uloží aj práve rozpracovaný segment.
 
 
-  `maximum_duration_ms` nie je časovač, ktorý by v collectore násilne ukončil
-  meranie. V aktuálnej implementácii ho dashboard používa ako horný limit pri
-  výbere meteorických udalostí: záznamy s trvaním rovnakým alebo väčším než 50
-  sekúnd sa nezapočítajú do štatistík, grafov ani spektrogramu a nevstupujú do
-  nových rekordov.
+  `maximum_duration_ms` collector vynucuje ako maximálne trvanie jedného
+  uloženého segmentu udalosti. Ak súvislé echo pokračuje dlhšie než
+  nakonfigurovaný limit (aktuálne 50 000 ms), collector uloží dovtedajší segment
+  a aktuálny vyhovujúci sken použije ako začiatok ďalšieho segmentu. Samotná
+  akvizícia sa nezastaví a pokračovanie signálu sa pri rozdelení zámerne
+  nestráca. Dashboard si zároveň ponecháva hranicu 50 sekúnd ako dodatočný
+  ochranný filter záznamov s trvaním rovnakým alebo väčším než táto hodnota.
 
 
   Pre udalosti s trvaním aspoň 10 sekúnd sa navyše kontroluje pomer `peaks_count
@@ -1428,9 +1464,13 @@ body_en: >-
 
   | Radar | GRAVES, `143.050 MHz` |
 
-  | Sample rate | `2.4 MS/s` |
+  | Receiver centre frequency | `143.040 MHz` |
 
-  | FFT window | `122880` complex samples (`51.2 ms`) |
+  | Sample rate | `1.0 MS/s` |
+
+  | FFT window | `51200` complex samples (`51.2 ms`) |
+
+  | FFT bin spacing | `19.53125 Hz` |
 
   | I/Q block | `4096` bytes |
 
@@ -1470,11 +1510,13 @@ body_en: >-
   Validation includes, among other checks, latitude/longitude ranges, antenna
   azimuth/elevation, positive frequencies and bandwidths, a positive even I/Q
   block size, FFT compatibility with the number of complex samples in a block,
-  queue capacity, minimum/maximum event duration, spectrogram dimensions, retry
-  settings, refresh-minute values from 0 to 59, and meteor-shower entries
-  (unique code, name, and solar longitude in the range 0–360°). It also requires
-  `time.reference = "UTC"` and `fft_hop_samples = fft_size`, because the current
-  collector uses non-overlapping FFT windows.
+  queue capacity, minimum/maximum event duration, SNR hysteresis values,
+  spectrogram dimensions, retry settings, refresh-minute values from 0 to 59,
+  and meteor-shower entries (unique code, name, and solar longitude in the range
+  0–360°). It also verifies that the target and noise-reference bands fit inside
+  the sampled Nyquist interval, that the DC centre is outside the
+  noise-reference band, and that `time.reference = "UTC"` and `fft_hop_samples =
+  fft_size` (the collector currently uses non-overlapping FFT windows).
 
 
   `build_dashboard_identity()` builds the dashboard title and subtitle from the
@@ -1506,9 +1548,8 @@ body_en: >-
   | `[acquisition]` | Receiver tuning, sample rate, synchronous I/Q block size,
   capture queue capacity, and FFT parameters. |
 
-  | `[detector]` | SNR threshold, target band, noise-estimation band, and
-  minimum duration for a stored echo; maximum duration is used as a dashboard
-  filter. |
+  | `[detector]` | Start and continuation SNR thresholds, consecutive weak-frame
+  limit, target/noise bandwidths, and minimum/maximum event-segment duration. |
 
   | `[time]` | Requested time reference and NTP status polling interval. This
   setting does not configure Linux's NTP service itself; the service name is
@@ -1587,29 +1628,38 @@ body_en: >-
   | Frequency correction | `0.0 ppm` (`rtl_sdr` receives a rounded integer
   value) |
 
-  | Receiver centre frequency | `143.300 MHz` |
+  | Receiver centre frequency | `143.040 MHz` |
 
-  | Sample rate | `2.4 MS/s` |
+  | GRAVES offset from receiver centre | `+10 kHz` (above the FFT DC centre) |
 
-  | Synchronous I/Q block | `4096 bytes` |
+  | Sample rate | `1.0 MS/s` |
 
-  | Capture queue | `512` blocks |
+  | Synchronous I/Q block | `4096 bytes` (`2048` complex samples; `2.048 ms`) |
 
-  | FFT window / hop | `122880` complex samples / `122880` samples |
+  | Capture queue | `256` blocks (about `524.3 ms` of I/Q data) |
+
+  | FFT window / hop | `51200` complex samples / `51200` samples |
 
   | FFT window duration | `51.2 ms` |
 
-  | FFT frequency spacing | `19.53125 Hz` |
+  | FFT frequency-bin spacing | `19.53125 Hz` |
 
-  | Detection threshold | `12.0 dB SNR` |
+  | Event start threshold | `12.0 dB SNR` |
 
-  | Target-band width | `3000 Hz` |
+  | Event continuation threshold | `9.0 dB SNR` |
 
-  | Outer noise-estimation band limit | `5000 Hz` from target frequency |
+  | Consecutive weak frames tolerated | `1`; the event ends on the second
+  consecutive frame below `9 dB` |
 
-  | Minimum stored echo duration | `100 ms` |
+  | Target-band width | `5000 Hz` total (`±2500 Hz` around GRAVES) |
 
-  | Maximum duration accepted by dashboard | less than `50000 ms` |
+  | Noise-reference outer limit | `7000 Hz` from GRAVES; reference bins lie
+  outside the target band |
+
+  | Minimum stored event-segment duration | `100 ms` |
+
+  | Maximum event-segment duration | `50000 ms`; a longer continuous echo is
+  split by the collector |
 
   | Time reference / synchronisation | `UTC` / `systemd-timesyncd` |
 
@@ -1634,24 +1684,35 @@ body_en: >-
   |
 
 
-  The collector uses `rtl_sdr` for a continuous stream of raw unsigned 8-bit I/Q
-  samples in synchronous mode (`-S`), reading the stream from standard output.
-  At 2.4 MS/s, each FFT window contains 122,880 complex samples, representing
-  51.2 ms of data. One window consists of exactly 60 blocks of 4,096 bytes, so
-  FFT boundaries align with `rtl_sdr` output blocks. Windows do not overlap. A
-  separate reader thread timestamps I/Q block arrivals before DSP processing;
-  the queue holds 512 blocks. If the queue fills, the collector reports an
-  overflow and stops acquisition because processing cannot keep up with incoming
-  data.
+  The collector uses `rtl_sdr` for a continuous stream of raw unsigned 8-bit
+  interleaved I/Q samples in synchronous mode (`-S`), reading the stream from
+  standard output. At 1.0 MS/s, each FFT window contains 51,200 complex samples,
+  representing 51.2 ms of data. One window consists of exactly 25 blocks of
+  4,096 bytes (2,048 complex samples per block), so FFT boundaries align with
+  `rtl_sdr` output blocks. Each input block represents 2.048 ms of signal.
+  Windows do not overlap. A separate reader thread timestamps I/Q block arrivals
+  before DSP processing; the queue holds 256 blocks, equivalent to about 524.3
+  ms of input. The raw I/Q stream is approximately 2 MB/s before application
+  overhead. If the queue fills, the collector reports an overflow and stops
+  acquisition because processing cannot keep up with incoming data.
 
 
   For each FFT window, the collector applies a Hann window and computes an FFT.
-  The noise floor is the median power in the reference band outside the target
-  band; SNR is the difference between the strongest bin in the target band and
-  that noise floor. The dominant Doppler peak is refined using parabolic
-  interpolation between adjacent FFT bins. The peak count is the number of local
-  maxima in the target band that exceed the configured SNR threshold relative to
-  the estimated noise floor.
+  With a 1.0 MS/s sample rate and 51,200 samples, the FFT-bin spacing is
+  19.53125 Hz, the same as in the previous 2.4 MS/s / 122,880-sample
+  configuration. The 51.2 ms integration interval and the non-overlapping hop
+  are therefore retained while fewer I/Q samples are processed per window. The
+  configured target band is 5,000 Hz wide in total (±2,500 Hz around 143.050
+  MHz). The noise floor is the median power in the reference bins outside that
+  target band and no farther than 7,000 Hz from the GRAVES frequency. With the
+  receiver centre at 143.040 MHz, GRAVES is 10 kHz above the FFT DC centre; the
+  closest edge of the noise-reference band is 3 kHz above DC. SNR is the
+  difference between the strongest bin in the target band and the estimated
+  noise floor. The dominant Doppler peak is refined using parabolic
+  interpolation between adjacent FFT bins; this interpolation does not change
+  the underlying FFT-bin spacing. The peak count is the number of local maxima
+  in the target band that exceed the configured SNR threshold relative to the
+  estimated noise floor.
 
 
   ### UTC timestamps and timing accuracy
@@ -1671,7 +1732,7 @@ body_en: >-
   block-arrival time before FFT processing, so DSP processing time does not
   shift the timestamp. The sample counter is stored separately so the data order
   and range can be reconstructed. **51.2 ms is the integration-window duration
-  and 0.853 ms is one input-block duration; neither value guarantees absolute
+  and 2.048 ms is one input-block duration; neither value guarantees absolute
   UTC accuracy.** The RTL-SDR Blog V4 does not provide hardware UTC timestamps
   for I/Q samples. NTP synchronises the Raspberry Pi system clock, but it does
   not remove variable USB latency or timestamp individual samples inside the
@@ -1762,20 +1823,29 @@ body_en: >-
   #### Lifecycle of a detected event
 
 
-  The collector starts an event when the maximum SNR in the target band for an
-  FFT scan reaches or exceeds `detector.threshold_db`. Subsequent
-  above-threshold scans are added to the same event. The event ends at the first
-  scan below the threshold; its summary and all scan rows are written to the
-  database in one transaction. An event shorter than `minimum_duration_ms` is
-  not stored. On a normal shutdown, the currently active partial event is also
+  The collector starts a new event when an FFT scan reaches
+  `detector.threshold_db` or higher (currently 12 dB SNR). Once an event is
+  active, scans at or above `detector.continue_threshold_db` (currently 9 dB)
+  are added to it, even when they are below the 12 dB start threshold. A scan
+  below the continuation threshold is not added to `event_scans`; the first
+  consecutive weak scan is tolerated, while the event is ended and persisted
+  when the configured number of consecutive weak scans is reached (currently
+  two). If the signal recovers to the continuation threshold before that limit,
+  the weak-frame counter is reset and the event continues. A signal in the 9–12
+  dB range can therefore continue an existing event but cannot start a new one.
+  The event summary and its retained scan rows are written to SQLite in one
+  transaction. An event segment shorter than `minimum_duration_ms` is not
+  stored. On a normal shutdown, the currently active partial segment is also
   persisted.
 
 
-  `maximum_duration_ms` is not a timer that forcibly stops acquisition in the
-  collector. In the current implementation, the dashboard uses it as an upper
-  limit when selecting meteor events: records with a duration equal to or
-  greater than 50 seconds are excluded from dashboard statistics, charts, the
-  spectrogram, and new record histories.
+  `maximum_duration_ms` is enforced by the collector as a maximum duration for
+  one stored event segment. If a continuous echo continues beyond the configured
+  limit (currently 50,000 ms), the collector persists the current segment and
+  starts a new segment with the current qualifying scan. Acquisition itself is
+  not stopped, and continuation data is not intentionally discarded at the
+  split. The dashboard also retains its 50-second exclusion as a defensive
+  filter for records at or above that duration.
 
 
   For events lasting at least 10 seconds, an additional `peaks_count /
