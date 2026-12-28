@@ -116,6 +116,13 @@ stránky `/sk/ochrana-sukromia/` a `/en/privacy/`. Tieto stránky sú označené
 Po uložení voľby má tlačidlo nastavení v pätičke podobu ikonky; zostáva
 označené pre čítačky obrazovky a prístupné klávesnicou.
 Google tag má vypnuté reklamné funkcie Google signals aj personalizáciu reklám.
+Vlastný prehliadač možno označiť ako internú návštevnosť otvorením
+`https://dtorac.dev/en/?dtorac_internal=1`; nastavenie sa uchováva v localStorage
+pre daný web a možno ho vypnúť cez `?dtorac_internal=0`. Označenie sa odošle
+iba po súhlase s analytikou. V GA4 treba nastaviť dátový filter **Internal
+Traffic** na hodnotu `internal`; najprv ho otestuj, pretože aktívny filter
+natrvalo vylúči označené udalosti. Nastavenie a správanie filtrov spravuje
+Google Analytics, nie tento web.
 
 E-mail na stránke používa HTML entity proti jednoduchému zberu adries. Odkaz
 funguje aj bez JavaScriptu, nejde však o spoľahlivú ochranu proti spamu:
