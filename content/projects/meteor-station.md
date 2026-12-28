@@ -42,6 +42,17 @@ body_sk: >-
   Raspberry Pi alebo inom Linuxovom počítači s kompatibilným RTL-SDR prijímačom.
 
 
+  Experimentálna prevádzka
+
+
+  Meteor Radar Hlohovec je v súčasnosti v testovacej a vývojovej fáze. Systém sa
+  priebežne optimalizuje a jeho detekčné parametre sa počas testovania menia.
+  Databáza obsahuje historické záznamy získané za rôznych nastavení prijímača a
+  detekčného algoritmu. Zobrazené štatistiky a detekcie sú preto predbežné a
+  nemožno ich zatiaľ považovať za validované vedecké merania meteorickej
+  aktivity.
+
+
   ## Prehľad systému
 
 
@@ -463,7 +474,7 @@ body_sk: >-
 
   | Prah začatia udalosti | `12.0 dB SNR` |
 
-  | Prah pokračovania udalosti | `9.0 dB SNR` |
+  | Prah pokračovania udalosti | `11.0 dB SNR` |
 
   | Tolerované slabé skeny za sebou | `1`; udalosť sa ukončí pri druhom po sebe
   idúcom skene pod `9 dB` |
@@ -1221,6 +1232,17 @@ body_en: >-
   receiver.
 
 
+  Experimental operation
+
+
+  Meteor Radar Hlohovec is currently in the testing and development phase. The
+  system is continuously being refined, and its detection parameters have
+  changed during testing. The database contains historical records collected
+  under different receiver and detection algorithm configurations. The displayed
+  statistics and detections are therefore preliminary and should not yet be
+  considered validated scientific measurements of meteor activity.
+
+
   ## System overview
 
 
@@ -1646,7 +1668,7 @@ body_en: >-
 
   | Event start threshold | `12.0 dB SNR` |
 
-  | Event continuation threshold | `9.0 dB SNR` |
+  | Event continuation threshold | `11.0 dB SNR` |
 
   | Consecutive weak frames tolerated | `1`; the event ends on the second
   consecutive frame below `9 dB` |
