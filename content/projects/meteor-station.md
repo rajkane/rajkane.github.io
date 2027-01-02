@@ -242,7 +242,9 @@ body_sk: >-
 
   | Sekcia TOML | Obsah |
 
-  |---|---|
+  | --------------- |
+  -----------------------------------------------------------------------------------------------
+  |
 
   | `[station]` | ID, zobrazovaný názov, krajina, WGS84 súradnice |
 
@@ -278,7 +280,7 @@ body_sk: >-
 
   | Parameter | Hodnota |
 
-  |---|---:|
+  | ---------------------------- | ---------------------------------------: |
 
   | Stanica | Hlohovec (`hlohovec-01`) |
 
@@ -294,7 +296,7 @@ body_sk: >-
 
   | Radar | GRAVES, `143.050 MHz` |
 
-  | Stredná frekvencia prijímača | `143.040 MHz` |
+  | Stredná frekvencia prijímača | `143.020 MHz` |
 
   | Vzorkovacia frekvencia | `1.0 MS/s` |
 
@@ -358,7 +360,9 @@ body_sk: >-
 
   | Nastavenie | Čo ovplyvňuje |
 
-  |---|---|
+  | --------------- |
+  -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  |
 
   | `[station]` | Identifikáciu stanice a jej súradnice; súradnice sa môžu
   zobraziť v podtitulku, ale nepoužívajú sa na výpočet slnečnej dĺžky. |
@@ -448,7 +452,8 @@ body_sk: >-
 
   | Parameter | Aktuálna hodnota |
 
-  |---|---:|
+  | -------------------------------------- |
+  --------------------------------------------------------------------------: |
 
   | Zisk tunera | `40.2 dB` |
 
@@ -1145,7 +1150,6 @@ body_sk: >-
   Operácia obnoví tabuľky rekordov. Nemaže surové udalosti v `automatic_data`.
 
 
-
   ### Testy
 
 
@@ -1434,7 +1438,9 @@ body_en: >-
 
   | TOML section | Contents |
 
-  |---|---|
+  | --------------- |
+  --------------------------------------------------------------------------------------------------------
+  |
 
   | `[station]` | station ID, display name, country, WGS84 coordinates |
 
@@ -1472,7 +1478,7 @@ body_en: >-
 
   | Parameter | Value |
 
-  |---|---:|
+  | ------------------------- | -----------------------------------: |
 
   | Station | Hlohovec (`hlohovec-01`) |
 
@@ -1488,7 +1494,7 @@ body_en: >-
 
   | Radar | GRAVES, `143.050 MHz` |
 
-  | Receiver centre frequency | `143.040 MHz` |
+  | Receiver centre frequency | `143.020 MHz` |
 
   | Sample rate | `1.0 MS/s` |
 
@@ -1555,7 +1561,9 @@ body_en: >-
 
   | Setting | What it controls |
 
-  |---|---|
+  | --------------- |
+  -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+  |
 
   | `[station]` | Station identity and coordinates; coordinates may appear in
   the subtitle but are not used to calculate solar longitude. |
@@ -1645,7 +1653,8 @@ body_en: >-
 
   | Parameter | Current value |
 
-  |---|---:|
+  | -------------------------------------- |
+  -----------------------------------------------------------------: |
 
   | Tuner gain | `40.2 dB` |
 
@@ -2338,7 +2347,6 @@ body_en: >-
 
   This operation rebuilds the record tables. It does not delete raw events from
   `automatic_data`.
-
 
 
   ### Tests
